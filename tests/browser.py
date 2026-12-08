@@ -63,7 +63,7 @@ def main():
     try:
         import numpy, PIL, playwright  # noqa: F401
     except ImportError as e:
-        sys.exit(f'browser.py: {e}; pip install numpy pillow playwright')
+        sys.exit(f'browser.py: {e}; run `python -m pip install -r requirements-dev.txt` in the project virtual environment')
     from PIL import Image
     parts = [p.strip() for p in a.only.split(',') if p.strip()] or ['stills', 'formats', 'pages', 'video', 'film', 'audio']
     tmp = (a.keep or tempfile.mkdtemp(prefix='pc_browser_')).replace('\\', '/')

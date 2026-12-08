@@ -99,6 +99,22 @@ see another format. For review frames, `python skills/papercraft/scripts/capture
 time, the slowest prints, whether the hero's cards cut into each other and any page error; `--size reel
 "clip:timeline=8,30" --audio` renders a vertical clip with its sound and encodes the MP4.
 
+## Python scripts and tests
+
+From the repository root, use a virtual environment. The pinned dependencies below were tested with Python 3.15, which is also the dev container's Python version.
+
+```bash
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements-dev.txt
+ruff check skills/papercraft/scripts tests/script_regressions.py
+python -B -m unittest discover -s tests -p script_regressions.py
+```
+
+On Windows PowerShell, activate with `.\.venv\Scripts\Activate.ps1`. If you only need the image and measurement scripts, install `requirements.txt` instead. The browser templates themselves do not need these Python packages.
+
+For capture and the browser regression tests, use Chrome or install Playwright's Chromium with `python -m playwright install chromium`. Put `ffmpeg` and `ffprobe` on `PATH` for video and audio checks. Then run `python -I -B tests/browser.py`. Browser binaries and FFmpeg are not installed by pip.
+
 ## License
 
 MIT

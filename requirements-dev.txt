@@ -1,0 +1,6 @@
+-r requirements.txt
+
+# Capture, browser regression tests, and linting.
+playwright==1.65.3
+greenlet==3.5.6  # Playwright dependency
+ruff==0.17.6
