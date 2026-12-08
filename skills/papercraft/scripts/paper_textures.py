@@ -558,7 +558,7 @@ def build(args):
     # light fibres: the preset's own fibre colour on its own stock; on a custom colour they are just lighter dye
     fib = to_lin(hex_rgb(P['fibre_col'])) if (P['fibre_col'] and not args.color) else base_lin
     spk = to_lin(hex_rgb(P['speck_col'])) if P['speck_col'] else base_lin * 0.35
-    lum = lambda c: float(c @ LUMA) + 1e-6                      # noqa: E731
+    lum = lambda c: float(c @ LUMA) + 1e-6
     fib_tint = (fib / lum(fib)) / (base_lin / lum(base_lin) + 1e-6)
     spk_tint = (spk / lum(spk)) / (base_lin / lum(base_lin) + 1e-6)
     tint = (1 + 0.6 * light[..., None] * (fib_tint - 1)) * (1 + 0.6 * np.clip(dark, 0, 1)[..., None] * (spk_tint - 1))
@@ -578,7 +578,7 @@ def build(args):
         k = k_new
     # dark colours show less contrast for the same relative modulation; give them at most 1.6x the gain the preset's
     # own colour needs (more turns light strands into scratches on dark card)
-    slope = lambda c: float((to_srgb(c * 1.02) - to_srgb(c * 0.98)) @ LUMA) / 0.04   # noqa: E731
+    slope = lambda c: float((to_srgb(c * 1.02) - to_srgb(c * 0.98)) @ LUMA) / 0.04
     boost = slope(to_lin(hex_rgb(P['color']))) / max(slope(base_lin), 1e-6)
     if boost > 1.6:
         k = k * 1.6 / boost
@@ -659,8 +659,8 @@ def preview(R, args, mask_rgba):
     n, W, tp = args.size, 512, args.texel_px
     tile = np.round(lit(R['albedo'], R['nrm']) * 255).astype(np.uint8)
     det = np.round(np.clip(0.5 + R['rel'] * 2.0, 0, 1) * 255).astype(np.uint8)
-    wrap = lambda a, side: np.tile(a, (-(-side // n), -(-side // n)) + (1,) * (a.ndim - 2))[:side, :side]  # noqa: E731
-    corner = lambda a: wrap(np.roll(a, (W // 2, W // 2), axis=(0, 1)), W)   # noqa: E731  (tile corner mid-panel)
+    wrap = lambda a, side: np.tile(a, (-(-side // n), -(-side // n)) + (1,) * (a.ndim - 2))[:side, :side]
+    corner = lambda a: wrap(np.roll(a, (W // 2, W // 2), axis=(0, 1)), W)
     panels = [corner(tile), np.repeat(corner(det)[..., None], 3, 2)]
     labels = ['lit 1:1, tile corner at centre', 'detail x4 contrast (seams?)']
     side = int(math.ceil(W / tp))
@@ -737,7 +737,7 @@ def main(argv=None):
     R = build(args)
     os.makedirs(args.out, exist_ok=True)
     name = args.name or f'{args.preset}_{args.seed}'
-    path = lambda kind: os.path.join(args.out, f'{name}_{kind}.png')   # noqa: E731
+    path = lambda kind: os.path.join(args.out, f'{name}_{kind}.png')
     written = []
     if 'albedo' in maps:
         save8(R['albedo'], path('albedo')); written.append(path('albedo'))

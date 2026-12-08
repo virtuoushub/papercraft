@@ -16,7 +16,11 @@ piece, or fix the list. Holes are cleared on a saturated key only; pass --punch-
 (it would otherwise eat white eyes and paper highlights) and --keep-holes to clear none. Pick a key colour the
 pieces do not use: a pink piece on magenta cannot be told from its backdrop.
 """
-import argparse, math, os, re, sys
+import argparse
+import math
+import os
+import re
+import sys
 
 try:
     import numpy as np

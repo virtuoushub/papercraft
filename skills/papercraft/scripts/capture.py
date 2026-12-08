@@ -53,7 +53,22 @@ never normalised. A paper stem with under ~78 % of its energy below 1.5 kHz gets
 The music fades out over the clip's last second or less; --loop leaves it unfaded, for a film whose end runs back
 into its start (render the score without its own fades too: references/sound.md).
 """
-import argparse, base64, functools, http.server, json, math, os, re, secrets, shutil, subprocess, sys, tempfile, threading, time, wave
+import argparse
+import base64
+import functools
+import http.server
+import json
+import math
+import os
+import re
+import secrets
+import shutil
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+import wave
 
 FORMATS = {
     '720p': (1280, 720), '1080p': (1920, 1080), '1440p': (2560, 1440), '4k': (3840, 2160), 'uhd': (3840, 2160),
