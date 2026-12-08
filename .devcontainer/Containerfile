@@ -15,5 +15,5 @@ COPY pip-requirements.txt /opt/pip/pip-requirements.txt
 RUN export PYTHONDONTWRITEBYTECODE=1 \
     && python -m pip install --disable-pip-version-check --no-cache-dir --no-compile --only-binary=:all: --require-hashes -r /opt/pip/pip-requirements.txt \
     && python -m pip --version \
-    && pi --version \
+    && NODE_DISABLE_COMPILE_CACHE=1 pi --version \
     && ruff --version
