@@ -7,6 +7,21 @@ RUN npm ci --omit=dev --ignore-scripts --no-audit --no-fund
 FROM ghcr.io/astral-sh/ruff:0.17.6@sha256:2671e9bf3e50c24a88e731f209f9bf01c0360da6857ae36bca680b222efc3528 AS ruff-bootstrap
 
 FROM mcr.microsoft.com/devcontainers/python:3-3.15-trixie@sha256:6e261c4a01a94ab86485a6b9d08083c3e968ea51440c0c24b6efaa771c33312d
+ARG TARGETARCH
+# Extract only the verified binary, avoiding mutable apt indexes and dpkg logs.
+RUN set -eu; \
+    case "$TARGETARCH" in \
+      amd64) sha=fcb3e7a6c042e70fc541d05b163c88fffd3364d509c961e83dec881e7cda5bca ;; \
+      arm64) sha=22f42a579bb7f17354b8b7f0361953a2f9d742e50cb7c5b9e8badddbaaeaee2d ;; \
+      *) echo "Unsupported Git LFS architecture: $TARGETARCH" >&2; exit 1 ;; \
+    esac; \
+    tmp=$(mktemp -d); \
+    trap 'rm -rf "$tmp"' EXIT; \
+    curl -fsSL "https://deb.debian.org/debian/pool/main/g/git-lfs/git-lfs_3.6.1-1+deb13u1_${TARGETARCH}.deb" -o "$tmp/git-lfs.deb"; \
+    printf '%s  %s\n' "$sha" "$tmp/git-lfs.deb" | sha256sum -c -; \
+    dpkg-deb -x "$tmp/git-lfs.deb" "$tmp/package"; \
+    install -m 0755 "$tmp/package/usr/bin/git-lfs" /usr/local/bin/git-lfs; \
+    git lfs version
 COPY --from=pi-bootstrap /usr/local/bin/node /opt/pi/bin/node
 COPY --from=pi-bootstrap /opt/pi/node_modules /opt/pi/node_modules
 ENV PATH="/opt/pi/bin:/opt/pi/node_modules/.bin:${PATH}"
