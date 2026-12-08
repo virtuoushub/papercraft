@@ -113,7 +113,30 @@ python -B -m unittest discover -s tests -p script_regressions.py
 
 On Windows PowerShell, activate with `.\.venv\Scripts\Activate.ps1`. If you only need the image and measurement scripts, install `requirements.txt` instead. The browser templates themselves do not need these Python packages.
 
-For capture and the browser regression tests, use Chrome or install Playwright's Chromium with `python -m playwright install chromium`. Put `ffmpeg` and `ffprobe` on `PATH` for video and audio checks. Then run `python -I -B tests/browser.py`. Browser binaries and FFmpeg are not installed by pip.
+### Local browser smoke test
+
+With the virtual environment active, use an installed Chrome or download Playwright's headless Chromium:
+
+```bash
+python -m playwright install chromium --only-shell
+```
+
+If Chromium reports missing shared libraries on Linux, install its system dependencies with
+`python -m playwright install-deps chromium` (requires package-manager privileges). The 3D pages also need
+access to `cdn.jsdelivr.net` to load three.js.
+
+Run the still-only smoke test and keep the frames for review:
+
+```bash
+out=$(mktemp -d)
+python -I -B tests/browser.py --only stills,formats,pages --keep "$out"
+printf 'Captures: %s\n' "$out"
+```
+
+This exercises 3D day, dusk and night captures with look and hero-clipping checks, a 1080×1920 Reel still,
+the structure sampler and the 2D template. It needs neither `ffmpeg` nor `ffprobe`. For the full browser
+suite (including video, film and audio), put both tools on `PATH` and run `python -I -B tests/browser.py`.
+Browser binaries and FFmpeg are not installed by pip.
 
 ## License
 

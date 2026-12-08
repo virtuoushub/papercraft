@@ -7,8 +7,8 @@ passes the look gates in day, dusk and night, and its hero's cards do not cut in
 renders at its size; the structures sampler and the 2D template build; a video's frames are the right steps in the
 right colours on both the fast (WebCodecs) and the PNG path; a hero-less film turns from day to night with
 H.mixMood, lights its lamps and panes, shows an image card's own back, and a time= still is the video's frame; an
-MP4 with sound has the level it reports. Needs what capture.py needs (Python, Playwright, Chrome, ffmpeg) plus numpy
-and Pillow. About three minutes.
+MP4 with sound has the level it reports. Needs Python, Playwright, Chrome or Chromium, numpy and Pillow.
+The video, film and audio parts also need ffmpeg and ffprobe. About three minutes for the full suite.
 """
 import argparse, os, re, shutil, subprocess, sys, tempfile
 
@@ -53,19 +53,24 @@ def audio_levels(mp4):
 
 
 def main():
+    available = ('stills', 'formats', 'pages', 'video', 'film', 'audio')
     ap = argparse.ArgumentParser()
     ap.add_argument('--keep', default='', help='keep the captures in this folder')
-    ap.add_argument('--only', default='', help='comma-separated parts: stills, formats, pages, video, film, audio')
+    ap.add_argument('--only', default='', help=f'comma-separated parts: {", ".join(available)}')
     a = ap.parse_args()
-    for tool in ('ffmpeg', 'ffprobe'):
-        if not shutil.which(tool):
-            sys.exit(f'browser.py: {tool} is not on PATH')
+    parts = [p.strip() for p in a.only.split(',') if p.strip()] or available
+    unknown = set(parts).difference(available)
+    if unknown:
+        ap.error(f'unknown --only parts: {", ".join(sorted(unknown))}')
+    if {'video', 'film', 'audio'}.intersection(parts):
+        for tool in ('ffmpeg', 'ffprobe'):
+            if not shutil.which(tool):
+                sys.exit(f'browser.py: {tool} is not on PATH')
     try:
         import numpy, PIL, playwright  # noqa: F401
     except ImportError as e:
         sys.exit(f'browser.py: {e}; run `python -m pip install -r requirements-dev.txt` in the project virtual environment')
     from PIL import Image
-    parts = [p.strip() for p in a.only.split(',') if p.strip()] or ['stills', 'formats', 'pages', 'video', 'film', 'audio']
     tmp = (a.keep or tempfile.mkdtemp(prefix='pc_browser_')).replace('\\', '/')
     os.makedirs(tmp, exist_ok=True)
     fails, n = [], 0
@@ -99,7 +104,8 @@ def main():
         rc, log = py(CAPTURE, ASSETS, 'overview', *T3, '--size', 'reel', '--out', out)
         f = f'{out}/overview.png'
         size = Image.open(f).size if os.path.isfile(f) else None
-        check(rc == 0 and size == (1080, 1920), '9:16 renders at 1080x1920 with no page error', f'{size}' if rc == 0 else tail(log))
+        clean = rc == 0 and 'PAGE ERROR' not in log
+        check(clean and size == (1080, 1920), '9:16 renders at 1080x1920 with no page error', f'{size}' if clean else tail(log))
         check('hero: no card cuts into another' in log, 'the hero\'s cards do not cut into each other at 9:16')
 
     if 'pages' in parts:
