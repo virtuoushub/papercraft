@@ -107,9 +107,14 @@ From the repository root, use a virtual environment. The pinned dependencies bel
 python -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements-dev.txt
-ruff check skills/papercraft/scripts tests/script_regressions.py
+python scripts/validate.py
+ruff check tests/script_regressions.py
 python -B -m unittest discover -s tests -p script_regressions.py
 ```
+
+`python scripts/validate.py` runs the [Agent Skills reference validator](https://agentskills.io/specification#validation)
+on `skills/papercraft` and Ruff on `skills/papercraft/scripts`. It runs both checks and exits nonzero if either fails.
+Installing `requirements-dev.txt` requires Git to fetch the pinned `skills-ref` source.
 
 On Windows PowerShell, activate with `.\.venv\Scripts\Activate.ps1`. If you only need the image and measurement scripts, install `requirements.txt` instead. The browser templates themselves do not need these Python packages.
 

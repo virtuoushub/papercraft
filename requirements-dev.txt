@@ -4,3 +4,6 @@
 playwright==1.65.3
 greenlet==3.5.6  # Playwright dependency
 ruff==0.17.6
+
+# Agent Skills reference validator (installed from its upstream source).
+skills-ref @ git+https://github.com/agentskills/agentskills.git@83021e2be457a9b6679148719c1f6074f0ad975e#subdirectory=skills-ref
