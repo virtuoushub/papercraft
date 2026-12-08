@@ -83,3 +83,33 @@ The Feature ID uses an exact version tag in `local-builder/devcontainer.json`,
 and `local-builder/devcontainer-lock.json` pins its digest. The Feature requests
 an explicit Docker Engine version, and its installation is not part of the image
 digest comparison. The default configuration remains client-only.
+
+## Disk diagnostics
+
+In the default configuration, `postCreateCommand` prints a read-only disk
+snapshot in the creation log before bootstrapping dependencies. In VS Code,
+run **Codespaces: View Creation Log** and
+search for `Dev container disk diagnostics`. To get a fresh snapshot, run
+from the repository root:
+
+```sh
+bash .devcontainer/disk-diagnostics.sh
+```
+
+The report shows free space and inodes, backing mounts, large directories
+visible to the container user, and Docker storage if accessible. If `df`
+reports much more usage than `du` can see, some usage may be outside the
+container's view (for example, host-managed image layers). The report does
+not identify those files or delete anything.
+
+For an optional privileged snapshot, review the script and run it from the
+repository root:
+
+```sh
+sudo bash .devcontainer/disk-diagnostics-root.sh
+```
+
+This includes root-only directories and checks for deleted files that are
+still held open, if `lsof` is installed. It runs only on demand, not during
+container creation. Container root still cannot inspect host-only storage.
+Review the output for sensitive paths before sharing it.

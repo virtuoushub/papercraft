@@ -5,7 +5,7 @@
 	"build": {
 		"dockerfile": "Containerfile"
 	},
-	"postCreateCommand": "bash .devcontainer/bootstrap-devdeps.sh"
+	"postCreateCommand": "bash .devcontainer/disk-diagnostics.sh && bash .devcontainer/bootstrap-devdeps.sh"
 
 	// Features to add to the dev container. More info: https://containers.dev/features.
 	// "features": {},
