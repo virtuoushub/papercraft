@@ -10,7 +10,7 @@ from pathlib import Path
 def main() -> int:
     root = Path(__file__).resolve().parents[1]
     skill = Path("skills/papercraft")
-    python_setup = "Install this Python environment's dev dependencies with `python -m pip install -r requirements-dev.txt`."
+    python_setup = "Install this Python environment's dev dependencies as described in README.md (Python scripts and tests)."
     js_setup = "Install Mise (https://mise.jdx.dev/), then run `mise install --locked` from the repository root."
     scripts = sysconfig.get_path("scripts")
 

@@ -77,7 +77,7 @@ def main() -> int:
         return True
 
     print(f"Papercraft doctor (Python {sys.version.split()[0]})")
-    check("Python dev packages", python_tools, "Activate .venv and run `python -m pip install -r requirements-dev.txt`.")
+    check("Python dev packages", python_tools, "Activate .venv and follow README.md (Python scripts and tests).")
     if check("Mise", lambda: command("mise", "--version"), "Install Mise from https://mise.jdx.dev/."):
         with (ROOT / "mise.toml").open("rb") as file:
             versions = tomllib.load(file)["tools"]

@@ -106,12 +106,14 @@ From the repository root, use a virtual environment. The pinned dependencies bel
 ```bash
 python -m venv .venv
 source .venv/bin/activate
-python -m pip install -r requirements-dev.txt
+python -m pip install pip==26.3
+python -m pip install --build-constraint requirements-build.txt -r requirements-dev.txt
 ruff check .
 python -B -m unittest discover -s tests -p script_regressions.py
 ```
 
 Installing `requirements-dev.txt` requires Git to fetch the pinned `skills-ref` source.
+`requirements-build.txt` pins the isolated build backend and its dependencies for that source.
 
 On Windows PowerShell, activate with `.\.venv\Scripts\Activate.ps1`. If you only need the image and measurement scripts, install `requirements.txt` instead. The browser templates themselves do not need these Python packages.
 

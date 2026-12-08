@@ -77,7 +77,7 @@ def main():
         import playwright  # noqa: F401 - required by the capture subprocess
         from PIL import Image
     except ImportError as e:
-        sys.exit(f'browser.py: {e}; run `python -m pip install -r requirements-dev.txt` in the project virtual environment')
+        sys.exit(f'browser.py: {e}; install the Python dev dependencies as described in README.md')
     tmp = (a.keep or tempfile.mkdtemp(prefix='pc_browser_')).replace('\\', '/')
     os.makedirs(tmp, exist_ok=True)
     fails, n = [], 0

@@ -27,7 +27,8 @@ To initialize hooks in an existing checkout, run `git lfs install --local`.
 ## Workspace dev dependencies
 
 Both dev container configurations run `bootstrap-devdeps.sh` after creation.
-It creates the workspace `.venv`, installs `requirements-dev.txt`, and uses
+It creates the workspace `.venv`, installs pinned pip and `requirements-dev.txt`
+with `requirements-build.txt` constraining isolated Python builds, and uses
 Mise to install the locked Node.js LTS and pnpm versions. pnpm installs Biome
 from the workspace lockfile. The bootstrap also sets up Playwright's headless
 Chromium, its Linux libraries, and FFmpeg (`ffmpeg` and `ffprobe`). This needs

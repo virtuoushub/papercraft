@@ -4,9 +4,10 @@ set -euo pipefail
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.."
 
 python -m venv .venv
-.venv/bin/python -m pip install --disable-pip-version-check -r requirements-dev.txt
+.venv/bin/python -m pip install --disable-pip-version-check pip==26.3
+.venv/bin/python -m pip install --disable-pip-version-check --build-constraint requirements-build.txt -r requirements-dev.txt
 mise install --locked
-mise exec -- pnpm install --frozen-lockfile --ignore-scripts
+mise exec --locked -- pnpm install --frozen-lockfile --ignore-scripts
 
 # Run Playwright as the workspace user so its browser cache belongs to that user.
 # --with-deps uses sudo for the Debian packages and refreshes the apt indexes.
