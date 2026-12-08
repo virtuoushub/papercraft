@@ -66,3 +66,20 @@ Commit build-input changes before running the check: it builds from `HEAD`.
 The Feature is pinned by digest and requests an explicit Docker Engine version;
 the Feature install is not part of the image digest comparison. The default
 configuration remains client-only.
+
+## Disk diagnostics
+
+After container creation, `postCreateCommand` prints a read-only disk snapshot
+in the creation log. In VS Code, run **Codespaces: View Creation Log** and
+search for `Dev container disk diagnostics`. To get a fresh snapshot, run
+from the repository root:
+
+```sh
+bash .devcontainer/disk-diagnostics.sh
+```
+
+The report shows free space and inodes, backing mounts, large directories
+visible to the container user, and Docker storage if accessible. If `df`
+reports much more usage than `du` can see, some usage may be outside the
+container's view (for example, host-managed image layers). The report does
+not identify those files or delete anything.
