@@ -115,6 +115,13 @@ Installing `requirements-dev.txt` requires Git to fetch the pinned `skills-ref` 
 
 On Windows PowerShell, activate with `.\.venv\Scripts\Activate.ps1`. If you only need the image and measurement scripts, install `requirements.txt` instead. The browser templates themselves do not need these Python packages.
 
+## Original local skill exercise
+
+[Saltpan Listening Post](examples/saltpan-listening-post/) is an original papercraft scene built from a written
+brief, not the stock template scene. Run `python scripts/replay_saltpan.py` after bootstrapping dev dependencies
+to capture three fixed-clock phases twice and compare their decoded pixels. The example includes its paper spec
+and manual review commands.
+
 ## JavaScript formatting, lint, and tests
 
 Install [Mise](https://mise.jdx.dev/) if it is not already available. `mise.toml` and `mise.lock` pin
@@ -128,9 +135,9 @@ mise exec -- pnpm run test:js
 ```
 
 [Biome](https://biomejs.dev/installation/quick-start/) checks lint and formatting in
-`skills/papercraft/assets/**/*.js`. Use `mise exec -- pnpm run format:js --write` to format the JavaScript
-or `mise exec -- pnpm run lint:js --write` to apply safe lint fixes separately. The browser templates do not
-need pnpm or Biome at runtime.
+`skills/papercraft/assets/**/*.js` and the Saltpan example's JavaScript. Use
+`mise exec -- pnpm run format:js --write` to format the JavaScript or `mise exec -- pnpm run lint:js --write`
+to apply safe lint fixes separately. The bundled browser templates do not need pnpm or Biome at runtime.
 
 With both sets of dev dependencies installed, `python scripts/validate.py` runs the
 [Agent Skills reference validator](https://agentskills.io/specification#validation), Ruff on the skill's Python scripts,
