@@ -115,7 +115,7 @@ Installing `requirements-dev.txt` requires Git to fetch the pinned `skills-ref` 
 
 On Windows PowerShell, activate with `.\.venv\Scripts\Activate.ps1`. If you only need the image and measurement scripts, install `requirements.txt` instead. The browser templates themselves do not need these Python packages.
 
-## JavaScript lint and tests
+## JavaScript formatting, lint, and tests
 
 Install [Mise](https://mise.jdx.dev/) if it is not already available. `mise.toml` and `mise.lock` pin
 Node.js LTS and pnpm. From the repository root:
@@ -123,16 +123,18 @@ Node.js LTS and pnpm. From the repository root:
 ```bash
 mise install --locked
 mise exec -- pnpm install --frozen-lockfile --ignore-scripts
-mise exec -- pnpm run lint:js
+mise exec -- pnpm run check:js
 mise exec -- pnpm run test:js
 ```
 
-[Biome](https://biomejs.dev/installation/quick-start/) lints `skills/papercraft/assets/**/*.js` without
-reformatting. Use `mise exec -- pnpm run lint:js --write` to apply safe fixes. The browser templates do not need pnpm or Biome at runtime.
+[Biome](https://biomejs.dev/installation/quick-start/) checks lint and formatting in
+`skills/papercraft/assets/**/*.js`. Use `mise exec -- pnpm run format:js --write` to format the JavaScript
+or `mise exec -- pnpm run lint:js --write` to apply safe lint fixes separately. The browser templates do not
+need pnpm or Biome at runtime.
 
 With both sets of dev dependencies installed, `python scripts/validate.py` runs the
 [Agent Skills reference validator](https://agentskills.io/specification#validation), Ruff on the skill's Python scripts,
-and Biome on its JavaScript assets. It runs all three checks and exits nonzero if any fail.
+and Biome (lint and formatting) on its JavaScript assets. It runs all three checks and exits nonzero if any fail.
 
 ## Local setup doctor
 
