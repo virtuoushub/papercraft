@@ -4,11 +4,15 @@ The editor uses `devcontainer.json` to build `Containerfile`. To check that two
 uncached builds produce the same image digest, commit your build inputs and run:
 
 ```sh
-bash .devcontainer/check-reproducibility.sh
+docker buildx create --name papercraft-repro --driver docker-container
+BUILDX_BUILDER=papercraft-repro bash .devcontainer/check-reproducibility.sh
 ```
 
-The check requires Docker Buildx, BuildKit 0.13 or newer, and Python 3 on the
-host. It defaults to `linux/amd64`; pass a platform as the first argument to
+Create the builder once and reuse it for later checks. The check requires
+Docker Buildx, Python 3 on the host, and standalone BuildKit 0.13 or newer
+(`docker-container`, `remote`, or `kubernetes` driver). It rejects the `docker`
+driver because its classic image exporter silently ignores timestamp rewriting.
+It defaults to `linux/amd64`; pass a platform as the first argument to
 check a different one. It archives `.devcontainer` from `HEAD` (ignoring local
 edits) and exports that same commit's Unix timestamp as
 [`SOURCE_DATE_EPOCH`](https://reproducible-builds.org/specs/source-date-epoch/).
@@ -16,6 +20,19 @@ BuildKit uses the epoch for image metadata and clamps newer layer file timestamp
 with `rewrite-timestamp=true`. The check compares image digests without provenance
 or SBOM attestations. A normal editor rebuild doesn't pass the epoch or enable
 layer timestamp rewriting.
+
+### Verified reproducibility
+
+At commit `526feefb5f2a0d8f846ca8b3cc27ecdf1017aa0d` on `linux/amd64`
+(`SOURCE_DATE_EPOCH=1796698401`), two uncached builds on Docker Engine 28.5.2's
+classic `overlay2` image store produced different image IDs. The classic exporter
+ignored `rewrite-timestamp=true`. Repeating the check with the `docker-container`
+driver and BuildKit v0.35.1 logged timestamp rewriting in both builds and
+produced the same image manifest digest:
+
+```text
+sha256:c28300a39759609d1119970ed3cf067672e003883f8b63a155f3361e916b41b4
+```
 
 Git LFS is baked into the image from Debian's `3.6.1-1+deb13u1` package.
 The build verifies a separate SHA-256 hash for `amd64` and `arm64` before
