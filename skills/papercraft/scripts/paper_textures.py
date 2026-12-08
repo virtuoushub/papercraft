@@ -64,88 +64,88 @@ from PIL import Image, ImageDraw, ImageFont
 # tooth_rms: target fine detail (luma DoG sigma 1 - sigma 4, display values) as seen at --texel-px.
 # tilt: target mean normal tilt in degrees.  hp: high-pass sigma for the relief (texels).
 # -----------------------------------------------------------------------------------------------------------------
-BASE = dict(
-    color='#F2E9DA', fibre_col=None, speck_col=None,
-    tooth=(3.5, 9.0), mid=(16, 72), cloud=(60, 170), felt=(3, 14), felt_aniso=1.8, aniso=1.0,
-    a_tooth=0.55, a_felt=0.10, a_mid=0.22, a_cloud=0.12, a_peb=0.0, a_strand=0.6, a_speck=0.10, a_photo=0.55,
-    h_tooth=0.9, h_felt=0.2, h_mid=0.10, h_peb=0.0, h_strand=0.12, h_photo=0.8, h_blur=0.6, hp=12,
-    strands=[(300, (60, 200), (2.0, 3.2), 0.014, 1.0),
+BASE = {
+    'color': '#F2E9DA', 'fibre_col': None, 'speck_col': None,
+    'tooth': (3.5, 9.0), 'mid': (16, 72), 'cloud': (60, 170), 'felt': (3, 14), 'felt_aniso': 1.8, 'aniso': 1.0,
+    'a_tooth': 0.55, 'a_felt': 0.10, 'a_mid': 0.22, 'a_cloud': 0.12, 'a_peb': 0.0, 'a_strand': 0.6, 'a_speck': 0.10, 'a_photo': 0.55,
+    'h_tooth': 0.9, 'h_felt': 0.2, 'h_mid': 0.10, 'h_peb': 0.0, 'h_strand': 0.12, 'h_photo': 0.8, 'h_blur': 0.6, 'hp': 12,
+    'strands': [(300, (60, 200), (2.0, 3.2), 0.014, 1.0),
              (1500, (30, 90), (1.2, 1.9), 0.03, 0.75),
              (130, (20, 60), (1.3, 2.0), 0.05, -0.6)],
-    specks=260, speck_r=(0.6, 1.7), speck_elong=1.0,
-    pebble=0.0, pebble2=0.0, flutes=0.0,
-    tooth_rms=0.014, tilt=5.5, crumple=0.0, rough=0.93, opacity=(0.92, 1.0), edge='cut',
-)
+    'specks': 260, 'speck_r': (0.6, 1.7), 'speck_elong': 1.0,
+    'pebble': 0.0, 'pebble2': 0.0, 'flutes': 0.0,
+    'tooth_rms': 0.014, 'tilt': 5.5, 'crumple': 0.0, 'rough': 0.93, 'opacity': (0.92, 1.0), 'edge': 'cut',
+}
 
 PRESETS = {
-    'cardstock': dict(
-        desc='rigid smooth card: fine tooth, sparse crisp light strands, faint cloud. The default for cut cards.',
-    ),
-    'kraft': dict(
-        desc='unbleached brown card: denser fibres, dark shives, stronger mottle, slight machine direction.',
-        color='#C49A6C', fibre_col='#E6CDA6', speck_col='#3B2716', aniso=1.25,
-        tooth=(3.0, 8.0), mid=(14, 60), cloud=(50, 160), a_mid=0.16, a_cloud=0.14, a_strand=0.75, a_speck=0.16,
-        strands=[(500, (40, 160), (1.6, 2.8), 0.02, 0.9),
+    'cardstock': {
+        'desc': 'rigid smooth card: fine tooth, sparse crisp light strands, faint cloud. The default for cut cards.',
+    },
+    'kraft': {
+        'desc': 'unbleached brown card: denser fibres, dark shives, stronger mottle, slight machine direction.',
+        'color': '#C49A6C', 'fibre_col': '#E6CDA6', 'speck_col': '#3B2716', 'aniso': 1.25,
+        'tooth': (3.0, 8.0), 'mid': (14, 60), 'cloud': (50, 160), 'a_mid': 0.16, 'a_cloud': 0.14, 'a_strand': 0.75, 'a_speck': 0.16,
+        'strands': [(500, (40, 160), (1.6, 2.8), 0.02, 0.9),
                  (2200, (20, 70), (1.1, 1.7), 0.035, 0.6),
                  (700, (15, 50), (1.1, 1.8), 0.05, -0.9)],
-        specks=900, speck_r=(0.6, 2.0), tooth_rms=0.02, tilt=6.5, hp=10, rough=0.9,
-    ),
-    'watercolour': dict(
-        desc='cold-press watercolour sheet: embossed pebble tooth, quiet colour, few fibres. Suggested edge: deckle.',
-        color='#F5F1E7', fibre_col='#FFFFFA', speck_col='#7A6A58',
-        tooth=(3.0, 7.0), mid=(20, 90), cloud=(80, 250), a_tooth=0.3, a_mid=0.18, a_cloud=0.14, a_peb=0.45,
-        a_strand=0.35, a_speck=0.06, h_tooth=0.5, h_peb=1.0, h_strand=0.05, h_blur=1.0, hp=24,
-        strands=[(120, (40, 140), (1.4, 2.4), 0.02, 0.7),
+        'specks': 900, 'speck_r': (0.6, 2.0), 'tooth_rms': 0.02, 'tilt': 6.5, 'hp': 10, 'rough': 0.9,
+    },
+    'watercolour': {
+        'desc': 'cold-press watercolour sheet: embossed pebble tooth, quiet colour, few fibres. Suggested edge: deckle.',
+        'color': '#F5F1E7', 'fibre_col': '#FFFFFA', 'speck_col': '#7A6A58',
+        'tooth': (3.0, 7.0), 'mid': (20, 90), 'cloud': (80, 250), 'a_tooth': 0.3, 'a_mid': 0.18, 'a_cloud': 0.14, 'a_peb': 0.45,
+        'a_strand': 0.35, 'a_speck': 0.06, 'h_tooth': 0.5, 'h_peb': 1.0, 'h_strand': 0.05, 'h_blur': 1.0, 'hp': 24,
+        'strands': [(120, (40, 140), (1.4, 2.4), 0.02, 0.7),
                  (500, (20, 60), (1.0, 1.6), 0.04, 0.5)],
-        specks=80, pebble=10.0, pebble2=5.0, tooth_rms=0.011, tilt=7.0, rough=0.95, edge='deckle',
-    ),
-    'construction': dict(
-        desc='coarse coloured construction paper: fuzzy felted tooth, visible flecks, soft and very matte.',
-        color='#B85A3C', tooth=(4.0, 12.0), mid=(12, 50), cloud=(40, 140),
-        a_tooth=0.38, a_felt=0.12, a_mid=0.16, a_cloud=0.12, a_peb=0.1, a_strand=0.7, a_speck=0.12,
-        h_felt=0.45, h_peb=0.3, hp=10,
-        strands=[(400, (25, 80), (1.3, 2.2), 0.04, 0.8),
+        'specks': 80, 'pebble': 10.0, 'pebble2': 5.0, 'tooth_rms': 0.011, 'tilt': 7.0, 'rough': 0.95, 'edge': 'deckle',
+    },
+    'construction': {
+        'desc': 'coarse coloured construction paper: fuzzy felted tooth, visible flecks, soft and very matte.',
+        'color': '#B85A3C', 'tooth': (4.0, 12.0), 'mid': (12, 50), 'cloud': (40, 140),
+        'a_tooth': 0.38, 'a_felt': 0.12, 'a_mid': 0.16, 'a_cloud': 0.12, 'a_peb': 0.1, 'a_strand': 0.7, 'a_speck': 0.12,
+        'h_felt': 0.45, 'h_peb': 0.3, 'hp': 10,
+        'strands': [(400, (25, 80), (1.3, 2.2), 0.04, 0.8),
                  (1800, (12, 40), (1.0, 1.6), 0.06, 0.6),
                  (400, (10, 30), (1.0, 1.6), 0.06, -0.6)],
-        specks=300, pebble=9.0, tooth_rms=0.016, tilt=7.0, rough=0.97, edge='torn',
-    ),
-    'newsprint': dict(
-        desc='thin grey-cream newsprint: short fine fibres, grey specks, little relief.',
-        color='#E4DDCB', fibre_col='#F4F0E6', speck_col='#4A4A48',
-        tooth=(2.5, 6.0), mid=(10, 40), cloud=(40, 120), a_mid=0.25, a_cloud=0.12, a_speck=0.14, hp=8,
-        strands=[(200, (20, 70), (1.0, 1.6), 0.03, 0.6),
+        'specks': 300, 'pebble': 9.0, 'tooth_rms': 0.016, 'tilt': 7.0, 'rough': 0.97, 'edge': 'torn',
+    },
+    'newsprint': {
+        'desc': 'thin grey-cream newsprint: short fine fibres, grey specks, little relief.',
+        'color': '#E4DDCB', 'fibre_col': '#F4F0E6', 'speck_col': '#4A4A48',
+        'tooth': (2.5, 6.0), 'mid': (10, 40), 'cloud': (40, 120), 'a_mid': 0.25, 'a_cloud': 0.12, 'a_speck': 0.14, 'hp': 8,
+        'strands': [(200, (20, 70), (1.0, 1.6), 0.03, 0.6),
                  (1500, (8, 30), (0.9, 1.3), 0.05, 0.5),
                  (600, (8, 25), (0.9, 1.4), 0.05, -0.7)],
-        specks=700, speck_r=(0.5, 1.3), tooth_rms=0.012, tilt=3.5, rough=0.88, opacity=(0.85, 0.97),
-    ),
-    'washi': dict(
-        desc='Japanese washi: long light kozo fibres, cloudy formation, bark flecks. Suggested edge: deckle.',
-        color='#F1ECE0', fibre_col='#FFFFFF', speck_col='#6E5A44',
-        tooth=(3.0, 8.0), mid=(20, 80), cloud=(60, 220), a_tooth=0.3, a_mid=0.18, a_cloud=0.35,
-        a_strand=0.9, a_speck=0.10, h_strand=0.2, hp=16,
-        strands=[(180, (120, 320), (1.6, 3.0), 0.025, 1.0),
+        'specks': 700, 'speck_r': (0.5, 1.3), 'tooth_rms': 0.012, 'tilt': 3.5, 'rough': 0.88, 'opacity': (0.85, 0.97),
+    },
+    'washi': {
+        'desc': 'Japanese washi: long light kozo fibres, cloudy formation, bark flecks. Suggested edge: deckle.',
+        'color': '#F1ECE0', 'fibre_col': '#FFFFFF', 'speck_col': '#6E5A44',
+        'tooth': (3.0, 8.0), 'mid': (20, 80), 'cloud': (60, 220), 'a_tooth': 0.3, 'a_mid': 0.18, 'a_cloud': 0.35,
+        'a_strand': 0.9, 'a_speck': 0.10, 'h_strand': 0.2, 'hp': 16,
+        'strands': [(180, (120, 320), (1.6, 3.0), 0.025, 1.0),
                  (700, (50, 160), (1.1, 2.0), 0.035, 0.7),
                  (60, (20, 60), (1.2, 2.0), 0.04, -0.4)],
-        specks=120, speck_r=(0.7, 1.6), speck_elong=3.0, tooth_rms=0.016, tilt=4.5, rough=0.9,
-        opacity=(0.62, 0.9), edge='deckle',
-    ),
-    'tissue': dict(
-        desc='tissue paper: thin, smooth, cloudy and translucent, crinkled. Use the opacity map (or 60-80 %).',
-        color='#F3EEE4', fibre_col='#FFFFFF', tooth=(2.5, 6.0), mid=(16, 60), cloud=(40, 160),
-        a_tooth=0.35, a_mid=0.2, a_cloud=0.25, a_speck=0.04, h_tooth=0.5, hp=10,
-        strands=[(150, (40, 140), (1.0, 1.8), 0.02, 0.6),
+        'specks': 120, 'speck_r': (0.7, 1.6), 'speck_elong': 3.0, 'tooth_rms': 0.016, 'tilt': 4.5, 'rough': 0.9,
+        'opacity': (0.62, 0.9), 'edge': 'deckle',
+    },
+    'tissue': {
+        'desc': 'tissue paper: thin, smooth, cloudy and translucent, crinkled. Use the opacity map (or 60-80 %).',
+        'color': '#F3EEE4', 'fibre_col': '#FFFFFF', 'tooth': (2.5, 6.0), 'mid': (16, 60), 'cloud': (40, 160),
+        'a_tooth': 0.35, 'a_mid': 0.2, 'a_cloud': 0.25, 'a_speck': 0.04, 'h_tooth': 0.5, 'hp': 10,
+        'strands': [(150, (40, 140), (1.0, 1.8), 0.02, 0.6),
                  (600, (15, 50), (0.9, 1.4), 0.04, 0.4)],
-        specks=40, tooth_rms=0.010, tilt=3.0, crumple=0.6, rough=0.86, opacity=(0.45, 0.8), edge='torn',
-    ),
-    'corrugated': dict(
-        desc='corrugated board face: kraft liner with flute ridges showing through (height and a faint value band).',
-        color='#BE966A', fibre_col='#E0C69E', speck_col='#3B2716', aniso=1.2,
-        tooth=(3.0, 8.0), mid=(14, 60), cloud=(50, 160), a_mid=0.25, a_cloud=0.14, a_speck=0.14,
-        strands=[(400, (40, 160), (1.6, 2.6), 0.02, 0.8),
+        'specks': 40, 'tooth_rms': 0.010, 'tilt': 3.0, 'crumple': 0.6, 'rough': 0.86, 'opacity': (0.45, 0.8), 'edge': 'torn',
+    },
+    'corrugated': {
+        'desc': 'corrugated board face: kraft liner with flute ridges showing through (height and a faint value band).',
+        'color': '#BE966A', 'fibre_col': '#E0C69E', 'speck_col': '#3B2716', 'aniso': 1.2,
+        'tooth': (3.0, 8.0), 'mid': (14, 60), 'cloud': (50, 160), 'a_mid': 0.25, 'a_cloud': 0.14, 'a_speck': 0.14,
+        'strands': [(400, (40, 160), (1.6, 2.6), 0.02, 0.8),
                  (1800, (20, 70), (1.1, 1.7), 0.035, 0.6),
                  (500, (15, 50), (1.1, 1.8), 0.05, -0.8)],
-        specks=700, flutes=1.0, tooth_rms=0.018, tilt=6.0, hp=10, rough=0.92,
-    ),
+        'specks': 700, 'flutes': 1.0, 'tooth_rms': 0.018, 'tilt': 6.0, 'hp': 10, 'rough': 0.92,
+    },
 }
 
 MAPS_ALL = ('albedo', 'detail', 'height', 'normal', 'roughness', 'smoothness', 'opacity')
@@ -183,7 +183,7 @@ def to_srgb(c):
 
 
 def hexstr(rgb01):
-    return '#' + ''.join(f'{int(round(float(v) * 255)):02X}' for v in np.clip(rgb01, 0, 1))
+    return '#' + ''.join(f'{round(float(v) * 255):02X}' for v in np.clip(rgb01, 0, 1))
 
 
 # -----------------------------------------------------------------------------------------------------------------
@@ -261,7 +261,7 @@ class WrapCanvas:
 
     def line(self, pts, width, fill):
         s = self.ss
-        w = max(1, int(round(width * s)))
+        w = max(1, round(width * s))
         for a, b in self._offsets([p[0] for p in pts], [p[1] for p in pts], width + 2):
             self.d.line([((x + a) * s, (y + b) * s) for x, y in pts], fill=int(fill), width=w, joint='curve')
 
@@ -304,7 +304,7 @@ def strands(ctx, layers):
         r = ctx.rng(f'strands{li}')
         cv = WrapCanvas(n, 2)
         step = 6.0 * fs
-        for _ in range(int(round(count * ctx.cs))):
+        for _ in range(round(count * ctx.cs)):
             x, y = r.uniform(0, n, 2)
             th = r.uniform(0, 2 * math.pi)
             length = min(n / 3.0, math.exp(r.uniform(math.log(l0), math.log(l1))) * fs)
@@ -331,7 +331,7 @@ def specks(ctx, count, rr, elong):
     n, fs = ctx.n, ctx.fs
     r = ctx.rng('specks')
     cv = WrapCanvas(n, 2)
-    for _ in range(int(round(count * ctx.cs))):
+    for _ in range(round(count * ctx.cs)):
         x, y = r.uniform(0, n, 2)
         rad = r.uniform(*rr) * fs
         v = 255.0 * r.uniform(0.5, 1.0)
@@ -348,7 +348,7 @@ def specks(ctx, count, rr, elong):
 def pebbles(ctx, cell, tag):
     """Tileable Worley F1 bumps: the embossed tooth of watercolour / felted papers."""
     n = ctx.n
-    m = max(2, int(round(n / (cell * ctx.fs))))
+    m = max(2, round(n / (cell * ctx.fs)))
     r = ctx.rng(tag)
     fp = r.random((m, m, 2)).astype(np.float32)
     hc = r.uniform(0.6, 1.0, (m, m)).astype(np.float32)
@@ -371,7 +371,7 @@ def pebbles(ctx, cell, tag):
 def flutes(ctx):
     """Corrugated board: the flutes under the liner show as soft parallel ridges (periodic, whole cycles)."""
     n = ctx.n
-    cycles = max(2, int(round(n / (34.0 * ctx.fs))))
+    cycles = max(2, round(n / (34.0 * ctx.fs)))
     x = (np.arange(n, dtype=np.float32) + 0.5) / n
     wob = ctx.band('flutewob', n / 3, n / 1.6, scaled=False) * 0.004
     ph = 2 * math.pi * (cycles * x[None, :] + wob)
@@ -441,12 +441,12 @@ def as_seen(img, texel_px, max_out=2048):
         return img
     n = img.shape[0]
     if texel_px < 1.0:
-        reps = int(math.ceil(64.0 / (n * texel_px))) if n * texel_px < 64 else 1
+        reps = math.ceil(64.0 / (n * texel_px)) if n * texel_px < 64 else 1
         src = np.tile(img, (reps, reps)) if reps > 1 else img
-        m = max(16, min(max_out, int(round(src.shape[0] * texel_px))))
+        m = max(16, min(max_out, round(src.shape[0] * texel_px)))
         return np.asarray(Image.fromarray(src.astype(np.float32)).resize((m, m), Image.BOX), np.float32)
     c = max(16, min(n, int(max_out / texel_px)))
-    m = int(round(c * texel_px))
+    m = round(c * texel_px)
     return np.asarray(Image.fromarray(img[:c, :c].astype(np.float32)).resize((m, m), Image.BICUBIC), np.float32)
 
 
@@ -610,19 +610,22 @@ def build(args):
     thick = unit(0.7 * cloud + 0.3 * mid) * 0.5 + 0.12 * (light - dark)
     opacity = np.clip(o0 + (o1 - o0) * (0.5 + 0.35 * thick), 0, 1)
 
-    meta = dict(
-        preset=args.preset, seed=args.seed, size=n, color=hexstr(color), texel_px=args.texel_px,
-        feature_scale=round(fs, 3), normal='DirectX (green down)' if args.directx else 'OpenGL (green up)',
-        detail_rel_std=round(float(rel.std()), 4), detail_gain=round(k, 4),
-        tooth_rms_target=round(target, 4), tooth_rms_as_seen=round(measured, 4),
-        mean_tilt_deg=round(mean_tilt(nrm), 2),
-        normal_bias_xy=[round(float(nrm[..., i].mean(dtype=np.float64)), 4) for i in (0, 1)],
-        height_range_texels=round(float(H.max() - H.min()), 3), roughness_mean=round(float(rough.mean()), 3),
-        albedo_mean=hexstr(alb.reshape(-1, 3).mean(0, dtype=np.float64)), crumple=crumple,
-    )
-    return dict(albedo=alb, rel=rel, H=H, nrm=nrm, rough=rough, opacity=opacity, meta=meta, P=P, base_lin=base_lin,
-                fs=fs, core=(to_lin(hex_rgb(P['fibre_col'])) if (P['fibre_col'] and not args.color)
-                             else to_lin(color * 0.45 + 0.55)))     # exposed paper core on a torn / deckle edge
+    meta = {
+        'preset': args.preset, 'seed': args.seed, 'size': n, 'color': hexstr(color), 'texel_px': args.texel_px,
+        'feature_scale': round(fs, 3), 'normal': 'DirectX (green down)' if args.directx else 'OpenGL (green up)',
+        'detail_rel_std': round(float(rel.std()), 4), 'detail_gain': round(k, 4),
+        'tooth_rms_target': round(target, 4), 'tooth_rms_as_seen': round(measured, 4),
+        'mean_tilt_deg': round(mean_tilt(nrm), 2),
+        'normal_bias_xy': [round(float(nrm[..., i].mean(dtype=np.float64)), 4) for i in (0, 1)],
+        'height_range_texels': round(float(H.max() - H.min()), 3), 'roughness_mean': round(float(rough.mean()), 3),
+        'albedo_mean': hexstr(alb.reshape(-1, 3).mean(0, dtype=np.float64)), 'crumple': crumple,
+    }
+    return {
+        'albedo': alb, 'rel': rel, 'H': H, 'nrm': nrm, 'rough': rough, 'opacity': opacity,
+        'meta': meta, 'P': P, 'base_lin': base_lin, 'fs': fs,
+        # Exposed paper core on a torn / deckle edge.
+        'core': to_lin(hex_rgb(P['fibre_col'])) if P['fibre_col'] and not args.color else to_lin(color * 0.45 + 0.55),
+    }
 
 
 # -----------------------------------------------------------------------------------------------------------------
@@ -663,7 +666,7 @@ def preview(R, args, mask_rgba):
     corner = lambda a: wrap(np.roll(a, (W // 2, W // 2), axis=(0, 1)), W)
     panels = [corner(tile), np.repeat(corner(det)[..., None], 3, 2)]
     labels = ['lit 1:1, tile corner at centre', 'detail x4 contrast (seams?)']
-    side = int(math.ceil(W / tp))
+    side = math.ceil(W / tp)
     if tp < 1.0:
         img = Image.fromarray(wrap(tile, side)).resize((W, W), Image.BOX)
     else:

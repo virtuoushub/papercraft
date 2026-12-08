@@ -74,12 +74,12 @@ def parse_crop(spec, ref_size):
     try:
         x, y, w, h = [float(v) for v in spec.split(',')]
     except ValueError:
-        sys.exit('ab_sheet.py: --crop needs X,Y,W,H (fractions 0..1 or pixels), got %r' % spec)
+        sys.exit(f'ab_sheet.py: --crop needs X,Y,W,H (fractions 0..1 or pixels), got {spec!r}')
     if max(x, y, w, h) > 1:  # pixels of the first image -> fractions
         x, w = x / ref_size[0], w / ref_size[0]
         y, h = y / ref_size[1], h / ref_size[1]
     if w <= 0 or h <= 0 or x < 0 or y < 0 or x + w > 1.0001 or y + h > 1.0001:
-        sys.exit('ab_sheet.py: crop %r lies outside the image' % spec)
+        sys.exit(f'ab_sheet.py: crop {spec!r} lies outside the image')
     return [round(x, 5), round(y, 5), round(w, 5), round(h, 5)]
 
 
@@ -134,17 +134,17 @@ def main(argv=None):
         ap.error('need at least two images (a --ref plus a candidate, or two candidates)')
     for f in files:
         if not os.path.isfile(f):
-            ap.error('no such file: %s' % f)
+            ap.error(f'no such file: {f}')
     hashes = [sha256(f) for f in files]
     roles = (['reference'] if args.ref else []) + ['candidate'] * len(args.candidates)
-    items = [dict(file=os.path.abspath(f), role=r, sha256=h) for f, r, h in zip(files, roles, hashes)]
+    items = [{'file': os.path.abspath(f), 'role': r, 'sha256': h} for f, r, h in zip(files, roles, hashes)]
 
     seed = args.seed
     if seed is None:
         seed = int(hashlib.sha256(''.join(sorted(hashes)).encode()).hexdigest()[:8], 16)
     if not args.reveal:
         random.Random(seed).shuffle(items)
-    labels = [chr(ord('A') + i) if i < 26 else 'Z%d' % (i - 25) for i in range(len(items))]
+    labels = [chr(ord('A') + i) if i < 26 else f'Z{i - 25}' for i in range(len(items))]
     if args.reveal:
         labels = [('REF ' if it['role'] == 'reference' else '') + os.path.splitext(os.path.basename(it['file']))[0][:40]
                   for it in items]
@@ -160,7 +160,7 @@ def main(argv=None):
     crops = [parse_crop(c, first) for c in args.crop]
     ch = args.crop_height or max(64, h // 2)
     for k, c in enumerate(crops, 1):
-        panels = [('%s  detail %d' % (lab, k), resize_h(cut(im, c), ch, args.nearest)) for lab, im in zip(labels, images)]
+        panels = [(f'{lab}  detail {k}', resize_h(cut(im, c), ch, args.nearest)) for lab, im in zip(labels, images)]
         blocks.append(grid(panels, cols, args.gap, strip_h, fnt))
 
     W = max(b.width for b in blocks)
@@ -177,17 +177,22 @@ def main(argv=None):
 
     key_path = args.key or os.path.join(os.path.dirname(os.path.abspath(args.out)), 'keys',
                                         os.path.splitext(os.path.basename(args.out))[0] + '.json')
-    key = dict(sheet=os.path.abspath(args.out), blind=not args.reveal, seed=seed,
-               reference=next((lab for lab, it in zip(labels, items) if it['role'] == 'reference'), None),
-               labels={lab: it['file'] for lab, it in zip(labels, items)},
-               order=[dict(label=lab, **it) for lab, it in zip(labels, items)],
-               panelHeight=h, crops=crops)
+    key = {
+        'sheet': os.path.abspath(args.out),
+        'blind': not args.reveal,
+        'seed': seed,
+        'reference': next((lab for lab, it in zip(labels, items) if it['role'] == 'reference'), None),
+        'labels': {lab: it['file'] for lab, it in zip(labels, items)},
+        'order': [dict(label=lab, **it) for lab, it in zip(labels, items)],
+        'panelHeight': h,
+        'crops': crops,
+    }
     os.makedirs(os.path.dirname(os.path.abspath(key_path)), exist_ok=True)
     with open(key_path, 'w', encoding='utf-8') as fh:
         json.dump(key, fh, indent=1)
         fh.write('\n')
-    print('wrote %s (%d panels%s, %dx%d) and key %s' % (args.out, len(items), ', %d detail rows' % len(crops)
-                                                         if crops else '', sheet.width, sheet.height, key_path))
+    detail = f', {len(crops)} detail rows' if crops else ''
+    print(f'wrote {args.out} ({len(items)} panels{detail}, {sheet.width}x{sheet.height}) and key {key_path}')
     return 0
 
 

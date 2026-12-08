@@ -92,7 +92,7 @@ def parse_size(s):
     if m:
         a, b = float(m[1]), float(m[2])
         w, h = (1080 * a / b, 1080) if a >= b else (1080, 1080 * b / a)
-        return int(round(w / 2)) * 2, int(round(h / 2)) * 2
+        return round(w / 2) * 2, round(h / 2) * 2
     raise SystemExit(f'capture.py: --size {s!r}: use WxH, a ratio like 9:16, or one of {", ".join(FORMATS)}')
 
 

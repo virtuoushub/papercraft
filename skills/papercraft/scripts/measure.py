@@ -71,7 +71,7 @@ VIDEO_EXT = {'.mp4', '.mov', '.webm', '.mkv', '.avi', '.m4v'}
 
 def G(lo=None, hi=None, tol=None, low='', high=''):
     """A gate: range [lo, hi] (None = open), tol vs the target, and what to do when a value is too low / high."""
-    return dict(min=lo, max=hi, tol=tol, low=low, high=high)
+    return {'min': lo, 'max': hi, 'tol': tol, 'low': low, 'high': high}
 
 
 # ----------------------------------------------------------------------------------------------------------------
@@ -194,11 +194,11 @@ COMPACT = ['lumaP5', 'lumaP50', 'lumaP95', 'satMean', 'chromaP95', 'shadowHex', 
 def video_frame(path, at):
     exe = shutil.which('ffmpeg')
     if not exe:
-        sys.exit('measure.py: %s is a video; install ffmpeg (on PATH) or export a frame as PNG first' % path)
+        sys.exit(f'measure.py: {path} is a video; install ffmpeg (on PATH) or export a frame as PNG first')
     cmd = [exe, '-v', 'error', '-ss', str(at), '-i', path, '-frames:v', '1', '-f', 'image2pipe', '-vcodec', 'png', '-']
     out = subprocess.run(cmd, capture_output=True)
     if out.returncode or not out.stdout:
-        sys.exit('measure.py: ffmpeg could not read a frame at %ss from %s: %s' % (at, path, out.stderr.decode()[:300]))
+        sys.exit(f'measure.py: ffmpeg could not read a frame at {at}s from {path}: {out.stderr.decode()[:300]}')
     return Image.open(io.BytesIO(out.stdout))
 
 
@@ -258,8 +258,8 @@ def lab2rgb(lab):
 
 
 def hexof(rgb):
-    r, g, b = [int(round(float(v) * 255)) for v in np.clip(rgb, 0, 1)]
-    return '#%02X%02X%02X' % (r, g, b)
+    r, g, b = [round(float(v) * 255) for v in np.clip(rgb, 0, 1)]
+    return f'#{r:02X}{g:02X}{b:02X}'
 
 
 def parse_hex(h):
@@ -411,9 +411,11 @@ def palette(a, k=8, step=6, seed=1):
         share = float((idx == j).mean())
         if share <= 0:
             continue
-        out.append(dict(hex=hexof(lab2rgb(C[j])), share=round(share, 3), lab=[round(float(v), 2) for v in C[j]],
-                        L=round(float(C[j][0]), 1), C=round(float(np.hypot(C[j][1], C[j][2])), 1),
-                        hue=round(float(np.degrees(np.arctan2(C[j][2], C[j][1])) % 360), 0)))
+        out.append({
+            'hex': hexof(lab2rgb(C[j])), 'share': round(share, 3), 'lab': [round(float(v), 2) for v in C[j]],
+            'L': round(float(C[j][0]), 1), 'C': round(float(np.hypot(C[j][1], C[j][2])), 1),
+            'hue': round(float(np.degrees(np.arctan2(C[j][2], C[j][1])) % 360), 0),
+        })
     return sorted(out, key=lambda c: (-c['share'], c['hex']))
 
 
@@ -439,8 +441,8 @@ def palette_from_hexes(spec):
                 s = float(s) if s else None
             rgb = parse_hex(str(h))
         except ValueError as e:
-            sys.exit('measure.py: --palette: %s (use "#rrggbb,#rrggbb,...")' % e)
-        cols.append(dict(hex=hexof(rgb), share=s, lab=[float(v) for v in rgb2lab(rgb)]))
+            sys.exit(f'measure.py: --palette: {e} (use "#rrggbb,#rrggbb,...")')
+        cols.append({'hex': hexof(rgb), 'share': s, 'lab': [float(v) for v in rgb2lab(rgb)]})
     if not cols:
         sys.exit('measure.py: --palette has no colours')
     known = sum(c['share'] or 0 for c in cols)
@@ -466,13 +468,19 @@ def palette_distance(pal, ref, metric='2000', written=False, big=0.05):
     fwd, back = float((a2b * sa).sum() / sa.sum()), float((b2a * sb).sum() / sb.sum())
     worst_f = [float(a2b[i]) for i in range(len(A)) if sa[i] >= big]
     worst_b = [] if written else [float(b2a[j]) for j in range(len(B)) if sb[j] >= big]
-    pairs = [dict(hex=pal[i]['hex'], share=pal[i]['share'], nearest=ref[int(D[i].argmin())]['hex'],
-                  dE=round(float(a2b[i]), 1)) for i in range(len(A))]
-    missing = [dict(hex=ref[j]['hex'], share=round(float(sb[j]), 3), nearest=pal[int(D[:, j].argmin())]['hex'],
-                    dE=round(float(b2a[j]), 1)) for j in range(len(B))]
-    return dict(paletteDE=round(fwd if written else (fwd + back) / 2, 2), paletteDE_frameToTarget=round(fwd, 2),
-                paletteDE_targetToFrame=round(back, 2), paletteWorst=round(max(worst_f + worst_b + [0.0]), 2),
-                deltaE=metric, written=written, clusters=pairs, targetColours=missing)
+    pairs = [
+        {'hex': pal[i]['hex'], 'share': pal[i]['share'], 'nearest': ref[int(D[i].argmin())]['hex'],
+         'dE': round(float(a2b[i]), 1)} for i in range(len(A))
+    ]
+    missing = [
+        {'hex': ref[j]['hex'], 'share': round(float(sb[j]), 3), 'nearest': pal[int(D[:, j].argmin())]['hex'],
+         'dE': round(float(b2a[j]), 1)} for j in range(len(B))
+    ]
+    return {
+        'paletteDE': round(fwd if written else (fwd + back) / 2, 2), 'paletteDE_frameToTarget': round(fwd, 2),
+        'paletteDE_targetToFrame': round(back, 2), 'paletteWorst': round(max(worst_f + worst_b + [0.0]), 2),
+        'deltaE': metric, 'written': written, 'clusters': pairs, 'targetColours': missing,
+    }
 
 
 # ----------------------------------------------------------------------------------------------------------------
@@ -520,8 +528,10 @@ def lens(L, g, bands, grid=(8, 6), s1=1.0, s2=4.0):
     gx, gy = grid
     tiles = [blur_of((slice(i * H // gy, (i + 1) * H // gy), slice(j * W // gx, (j + 1) * W // gx)))
              for i in range(gy) for j in range(gx)]
-    out = dict(blurBands=[None if v is None else round(v, 2) for v in blur],
-               edgeBandsPct=[int(round(100 * v / max(max(edge), 1e-9))) for v in edge])
+    out = {
+        'blurBands': [None if v is None else round(v, 2) for v in blur],
+        'edgeBandsPct': [round(100 * v / max(max(edge), 1e-9)) for v in edge],
+    }
     s = [None if v is None else 1 / math.sqrt(v * v + 1) for v in blur]  # sharpness, 1 = crisp
     have = [i for i in range(bands) if s[i] is not None]
     tv = [v for v in tiles if v is not None]
@@ -591,7 +601,7 @@ def measure_array(a, bands=10, k=8):
     for k_ in ('focusCentre', 'focusHeight', 'sharpTop', 'sharpBottom', 'tiltShift', 'peakBlur', 'dofSpread'):
         m[k_] = ln.get(k_)
     y0 = int(ln['focusRows'][0] * H)
-    y1 = max(y0 + 16, int(math.ceil(ln['focusRows'][1] * H)))
+    y1 = max(y0 + 16, math.ceil(ln['focusRows'][1] * H))
     # warm / cool split and corners
     left, right = a[:, :W // 3].reshape(-1, 3).mean(0), a[:, 2 * W // 3:].reshape(-1, 3).mean(0)
     m.update(warmthL=round(warmth(left), 3), warmthR=round(warmth(right), 3),
@@ -618,8 +628,10 @@ def measure_array(a, bands=10, k=8):
     m['localContrast'] = round(float(band[:rr * bb, :cc * bb].reshape(rr, bb, cc, bb).std(axis=(1, 3)).mean()), 3) if rr and cc else None
     rr, cc = gb.shape[0] // B, gb.shape[1] // B
     m['barePct'] = round(float(((gb[:rr * B, :cc * B] > 0.15).reshape(rr, B, cc, B).mean(axis=(1, 3)) < 0.01).mean() * 100), 1) if rr and cc else None
-    extra = dict(blurBands=ln['blurBands'], edgeBandsPct=ln['edgeBandsPct'], focusRows=ln['focusRows'],
-                 palette=palette(a, k))
+    extra = {
+        'blurBands': ln['blurBands'], 'edgeBandsPct': ln['edgeBandsPct'], 'focusRows': ln['focusRows'],
+        'palette': palette(a, k),
+    }
     return m, extra
 
 
@@ -664,18 +676,18 @@ def check(metrics, target, ranges, written=False):
         else:
             status, side = 'PASS', None
             if lo is not None and v < lo:
-                status, side, note = 'WARN', 'low', 'below %s' % fmt_val(lo)
+                status, side, note = 'WARN', 'low', f'below {fmt_val(lo)}'
             elif hi is not None and v > hi:
-                status, side, note = 'WARN', 'high', 'above %s' % fmt_val(hi)
+                status, side, note = 'WARN', 'high', f'above {fmt_val(hi)}'
             elif tol is not None and isinstance(tv, (int, float)) and abs(v - tv) > tol:
                 side = 'low' if v < tv else 'high'
-                status, note = 'WARN', '%s than target by %s (tol %s)' % (
+                status, note = 'WARN', '{} than target by {} (tol {})'.format(
                     'lower' if side == 'low' else 'higher', fmt_val(abs(round(v - tv, 4))), fmt_val(tol))
             hint = r.get(side) or r.get('hint') if side else ''
             if hint:
                 note += ': ' + hint
-        rows.append(dict(metric=name, value=v, min=lo, max=hi, tol=tol, target=tv, status=status, note=note,
-                         fmt=fmt))
+        rows.append({'metric': name, 'value': v, 'min': lo, 'max': hi, 'tol': tol, 'target': tv,
+                     'status': status, 'note': note, 'fmt': fmt})
     return rows
 
 
@@ -698,52 +710,57 @@ def measure_file(label, im, args, target_pal=None, written=False):
         m['paletteDE'], m['paletteWorst'] = pal_res['paletteDE'], pal_res['paletteWorst']
     else:
         m['paletteDE'] = m['paletteWorst'] = None
-    return dict(file=label, size=list(orig), workSize=[a.shape[1], a.shape[0]],
-                scale=round(a.shape[1] / orig[0], 3), metrics=m, blurBands=extra['blurBands'],
-                edgeBandsPct=extra['edgeBandsPct'], focusRows=extra['focusRows'], palette=extra['palette'],
-                paletteMatch=pal_res)
+    return {
+        'file': label, 'size': list(orig), 'workSize': [a.shape[1], a.shape[0]],
+        'scale': round(a.shape[1] / orig[0], 3), 'metrics': m, 'blurBands': extra['blurBands'],
+        'edgeBandsPct': extra['edgeBandsPct'], 'focusRows': extra['focusRows'], 'palette': extra['palette'],
+        'paletteMatch': pal_res,
+    }
 
 
 def print_table(res, rows, target_label):
-    print('== %s  %dx%d (measured at %dx%d)%s' % (res['file'], res['size'][0], res['size'][1], res['workSize'][0],
-                                                   res['workSize'][1], ('  target: ' + target_label) if target_label else ''))
+    w, h = res['size']
+    work_w, work_h = res['workSize']
+    target = f'  target: {target_label}' if target_label else ''
+    print(f"== {res['file']}  {w}x{h} (measured at {work_w}x{work_h}){target}")
     if res['scale'] > 1.5:
-        print('   note: upscaled x%.2f; tooth and sharpness read low on small images' % res['scale'])
+        print(f"   note: upscaled x{res['scale']:.2f}; tooth and sharpness read low on small images")
     line = '   %-15s %-9s %-14s %-9s %-6s %s'
     print((line % ('metric', 'value', 'gate', 'target' if target_label else '', 'status', 'note')).rstrip())
     for r in rows:
         if r['value'] is None and r['status'] == 'info':
             continue
         lo, hi = r['min'], r['max']
-        gate = ('-' if lo is None and hi is None else '>= %s' % fmt_val(lo) if hi is None else
-                '<= %s' % fmt_val(hi) if lo is None else '%s .. %s' % (fmt_val(lo), fmt_val(hi)))
+        gate = ('-' if lo is None and hi is None else f'>= {fmt_val(lo)}' if hi is None else
+                f'<= {fmt_val(hi)}' if lo is None else f'{fmt_val(lo)} .. {fmt_val(hi)}')
         val = fmt_val(r['value'], r['fmt']) if r['value'] is not None else 'n/a'
         tv = fmt_val(r['target'], r['fmt']) if target_label and r['target'] is not None else ''
         print((line % (r['metric'], val, gate, tv, r['status'], r['note'])).rstrip())
-    print('   blur per band, top->bottom (px at %d wide): ' % res['workSize'][0] + ' '.join(
-        '--' if v is None else '%.1f' % v for v in res['blurBands']))
-    print('   edge energy per band, top->bottom (% of max): ' + ' '.join('%d' % v for v in res['edgeBandsPct']))
-    print('   palette: ' + '  '.join('%s %d%%' % (c['hex'], round(c['share'] * 100)) for c in res['palette']))
+    blur = ' '.join('--' if v is None else f'{v:.1f}' for v in res['blurBands'])
+    print(f'   blur per band, top->bottom (px at {work_w} wide): {blur}')
+    print('   edge energy per band, top->bottom (% of max): ' + ' '.join(f'{v:d}' for v in res['edgeBandsPct']))
+    print('   palette: ' + '  '.join(f"{c['hex']} {round(c['share'] * 100)}%" for c in res['palette']))
     pm = res.get('paletteMatch')
     if pm:
-        print('   palette vs %s (%s): ' % ('written palette' if pm['written'] else 'target',
-                                         'CIEDE2000' if pm['deltaE'] == '2000' else 'CIE76') + '  '.join(
-            '%s->%s %.1f' % (c['hex'], c['nearest'], c['dE']) for c in pm['clusters']))
+        reference = 'written palette' if pm['written'] else 'target'
+        metric = 'CIEDE2000' if pm['deltaE'] == '2000' else 'CIE76'
+        clusters = '  '.join(f"{c['hex']}->{c['nearest']} {c['dE']:.1f}" for c in pm['clusters'])
+        print(f'   palette vs {reference} ({metric}): {clusters}')
         far = [c for c in pm['targetColours'] if c['dE'] > 10 and c['share'] >= 0.03]
         if far:
             if pm['written']:
-                print('   palette colours not in this frame (info): ' + '  '.join('%s (nearest %s dE %.1f)' % (
-                    c['hex'], c['nearest'], c['dE']) for c in far))
+                print('   palette colours not in this frame (info): ' + '  '.join(
+                    f"{c['hex']} (nearest {c['nearest']} dE {c['dE']:.1f})" for c in far))
             else:
-                print('   target colours missing here: ' + '  '.join('%s (%d%%, nearest %s dE %.1f)' % (
-                    c['hex'], round(c['share'] * 100), c['nearest'], c['dE']) for c in far))
+                print('   target colours missing here: ' + '  '.join(
+                    f"{c['hex']} ({round(c['share'] * 100)}%, nearest {c['nearest']} dE {c['dE']:.1f})" for c in far))
     if res['metrics'].get('lumaP50', 1) < 0.08:
         print('   NOTE: the frame is very dark (lumaP50 < 0.08): fix exposure / light first; saturation, tooth and palette '
               'readings are unreliable until then')
     n_pass = sum(r['status'] == 'PASS' for r in rows)
     warns = [r['metric'] for r in rows if r['status'] == 'WARN']
-    print('   => %d PASS, %d WARN%s. Gates are starting points, not proof: look at the image.' % (
-        n_pass, len(warns), (' (' + ', '.join(warns) + ')') if warns else ''))
+    warning_list = f" ({', '.join(warns)})" if warns else ''
+    print(f'   => {n_pass} PASS, {len(warns)} WARN{warning_list}. Gates are starting points, not proof: look at the image.')
     print()
 
 
@@ -756,7 +773,7 @@ def print_compact(results, target_res):
         row = [name if len(name) <= 30 else name[:13] + '..' + name[-15:]]
         for c in COMPACT:
             v = m.get(c)
-            row.append('-' if v is None else (v if isinstance(v, str) else ('%.3g' % v)))
+            row.append('-' if v is None else v if isinstance(v, str) else f'{v:.3g}')
         row.append('target' if res is target_res else str(sum(r['status'] == 'WARN' for r in res['checks'])))
         data.append(row)
     w = [max(len(str(r[i])) for r in data + [cols]) for i in range(len(cols))]
@@ -770,7 +787,7 @@ def expand_inputs(paths, at):
     for p in paths:
         if os.path.splitext(p)[1].lower() in VIDEO_EXT:
             for t in (at or '0').split(','):
-                out.append(('%s@%ss' % (os.path.basename(p), t.strip()), video_frame(p, t.strip())))
+                out.append((f'{os.path.basename(p)}@{t.strip()}s', video_frame(p, t.strip())))
         else:
             try:
                 out.append((os.path.basename(p), Image.open(p)))
@@ -805,7 +822,7 @@ def main(argv=None):
     if args.dump_ranges is not None:
         prof = args.dump_ranges or args.profile
         if prof not in PROFILES:
-            sys.exit('unknown profile %s (choose from %s)' % (prof, ', '.join(sorted(PROFILES))))
+            sys.exit('unknown profile {} (choose from {})'.format(prof, ', '.join(sorted(PROFILES))))
         print(json.dumps(load_ranges(prof, args.ranges), indent=1))
         return 0
     if not args.images:
@@ -830,7 +847,7 @@ def main(argv=None):
         if args.crop:
             x, y, w, h = (int(float(v)) for v in args.crop.split(','))
             im = im.crop((x, y, x + w, y + h))
-            label += '[%d,%d,%dx%d]' % (x, y, w, h)
+            label += f'[{x},{y},{w}x{h}]'
         res = measure_file(label, im, args, target_pal, written)
         res['profile'] = args.profile
         res['checks'] = check(res['metrics'], target_res['metrics'] if target_res else None, ranges, written)
@@ -846,9 +863,11 @@ def main(argv=None):
         for res in results:
             for r in res['checks']:
                 r.pop('fmt', None)
-        doc = dict(tool='measure.py', profile=args.profile, width=args.width, bands=args.bands, deltaE=args.de,
-                   ranges=ranges, target=target_res, targetPalette=target_pal if args.palette else None,
-                   results=results)
+        doc = {
+            'tool': 'measure.py', 'profile': args.profile, 'width': args.width, 'bands': args.bands, 'deltaE': args.de,
+            'ranges': ranges, 'target': target_res, 'targetPalette': target_pal if args.palette else None,
+            'results': results,
+        }
         txt = json.dumps(doc, indent=1)
         if args.json == '-':
             print(txt)
