@@ -29,6 +29,21 @@ RUN set -eu; \
     dpkg-deb -x "$tmp/git-lfs.deb" "$tmp/package"; \
     install -m 0755 "$tmp/package/usr/bin/git-lfs" /usr/local/bin/git-lfs; \
     git lfs version
+# Pin GitHub CLI release artifacts and verify them before extracting the binary.
+RUN set -eu; \
+    version=2.106.1; \
+    case "$TARGETARCH" in \
+      amd64) sha=a59bff59fb9652db1047e4574d0cdfb8be907fbc46921edea60555b3a43abcf8 ;; \
+      arm64) sha=082b4873a77da76115128a6e5ee1682bfdf18514068ab9023fd45cd1452e839a ;; \
+      *) echo "Unsupported GitHub CLI architecture: $TARGETARCH" >&2; exit 1 ;; \
+    esac; \
+    tmp=$(mktemp -d); \
+    trap 'rm -rf "$tmp"' EXIT; \
+    curl -fsSL "https://github.com/cli/cli/releases/download/v${version}/gh_${version}_linux_${TARGETARCH}.deb" -o "$tmp/gh.deb"; \
+    printf '%s  %s\n' "$sha" "$tmp/gh.deb" | sha256sum -c -; \
+    dpkg-deb -x "$tmp/gh.deb" "$tmp/package"; \
+    install -m 0755 "$tmp/package/usr/bin/gh" /usr/local/bin/gh; \
+    gh --version
 COPY --from=pi-bootstrap /usr/local/bin/node /opt/pi/bin/node
 COPY --from=pi-bootstrap /opt/pi/node_modules /opt/pi/node_modules
 ENV PATH="/opt/pi/bin:/opt/pi/node_modules/.bin:${PATH}"
