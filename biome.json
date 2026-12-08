@@ -1,6 +1,6 @@
 {
   "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
-  "files": { "includes": ["skills/papercraft/assets/**/*.js", "examples/saltpan-listening-post/**/*.js", "!!.venv"] },
+  "files": { "includes": ["skills/papercraft/assets/**/*.js", "examples/**/*.js", "!!.venv"] },
   "formatter": {
     "enabled": true,
     "indentStyle": "space",

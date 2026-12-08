@@ -1,6 +1,6 @@
 """The templates and the capture pipeline in a real browser, start to finish.
 
-    python -I -B tests/browser.py [--keep <dir>] [--only stills,formats,pages,video,film,audio]
+    python -I -B tests/browser.py [--keep <dir>] [--only stills,formats,pages,kitchen-sink,video,film,audio]
 
 Runs scripts/capture.py the way a build would and checks what comes out: the 3D template builds with no page error,
 passes the look gates in day, dusk and night, and its hero's cards do not cut into each other; a vertical frame
@@ -59,7 +59,7 @@ def audio_levels(mp4):
 
 
 def main():
-    available = ('stills', 'formats', 'pages', 'video', 'film', 'audio')
+    available = ('stills', 'formats', 'pages', 'kitchen-sink', 'video', 'film', 'audio')
     ap = argparse.ArgumentParser()
     ap.add_argument('--keep', default='', help='keep the captures in this folder')
     ap.add_argument('--only', default='', help=f'comma-separated parts: {", ".join(available)}')
@@ -121,6 +121,29 @@ def main():
             out = f'{tmp}/{label.split()[0]}'
             rc, log = py(CAPTURE, ASSETS, 'overview', '--page', page, '--out', out)
             check(rc == 0 and 'PAGE ERROR' not in log and os.path.isfile(f'{out}/overview.png'), f'{label} builds with no page error', '' if rc == 0 else tail(log))
+
+    if 'kitchen-sink' in parts:
+        print('The Marigold Lock: fold replay, bridge walk, stock test and portrait film', flush=True)
+        page, out = 'examples/kitchen-sink/index.html', f'{tmp}/kitchen-sink'
+        rc, log = py(CAPTURE, REPO, 'flat:time=0,60', 'rising:time=0.85,60', 'settled:time=3,60',
+                     'again:time=3,60', 'deck:walk=1,0', 'across:walk=1,0;1,-8', '--page', page,
+                     '--size', '640x360', '--out', out)
+        if check(rc == 0 and 'hero: no card cuts into another' in log, 'walk mode builds with a clip-free keeper', tail(log) if rc else ''):
+            def pixels(name):
+                with Image.open(f'{out}/{name}.png') as frame:
+                    return frame.convert('RGB').tobytes()
+
+            check(len({pixels(name) for name in ('flat', 'rising', 'settled')}) == 3, 'all three fold poses differ')
+            check(pixels('settled') == pixels('again'), 'settled frame repeats after a fixed-clock restart')
+            check('deck: walk {"reached": 1' in log and '"on": "lock bridge deck"' in log
+                  and 'across: walk {"reached": 2' in log and '"on": "page"' in log, 'keeper walks onto and across the deck')
+        for query, shot, size in [('test', 'stock:time=2.2,60', (640, 360)), ('film', 'dusk:time=7.8,60', (360, 640))]:
+            rc, log = py(CAPTURE, REPO, shot, '--page', f'{page}?{query}', '--size', f'{size[0]}x{size[1]}', '--out', out)
+            match = False
+            if rc == 0:
+                with Image.open(f'{out}/{shot.split(":")[0]}.png') as frame:
+                    match = frame.size == size
+            check(match, f'{query} mode captures at {size[0]}x{size[1]}', tail(log) if rc else '')
 
     if 'video' in parts:
         print('video: which step, which colour, on both paths', flush=True)

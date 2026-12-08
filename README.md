@@ -117,13 +117,18 @@ Installing `requirements-dev.txt` requires Git to fetch the pinned `skills-ref` 
 
 On Windows PowerShell, activate with `.\.venv\Scripts\Activate.ps1`. If you only need the image and measurement scripts, install `requirements.txt` instead. The browser templates themselves do not need these Python packages.
 
-## Original local skill exercise
+## Original local skill examples
 
 [Saltpan Listening Post](examples/saltpan-listening-post/) is an original papercraft scene built from a written
 brief, not the stock template scene. Run `mise run serve:saltpan` and open <http://127.0.0.1:8000/> to preview it.
 Run `python scripts/replay_saltpan.py` after bootstrapping dev dependencies
 to capture three fixed-clock phases twice and compare their decoded pixels. The example includes its paper spec
 and manual review commands.
+
+[The Marigold Lock](examples/kitchen-sink/) is the kitchen-sink example: cross a folding bridge with a paper puppet,
+replay a scripted dusk film, or isolate the pierced waterwheel to inspect the stock. Its readme maps techniques to source
+files and includes local preview, capture, and audio export commands. Run `python -I -B tests/browser.py --only kitchen-sink`
+to check the fold replay and bridge crossing in Chromium.
 
 ## JavaScript formatting, lint, and tests
 
