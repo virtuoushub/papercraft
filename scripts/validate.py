@@ -1,4 +1,4 @@
-"""Validate the Papercraft skill, lint its scripts, and check JavaScript formatting."""
+"""Validate the Papercraft skill, lint repository Python, and check JavaScript."""
 
 import shutil
 import subprocess
@@ -19,7 +19,7 @@ def main() -> int:
 
     commands = (
         ([python_tool("skills-ref"), "validate", str(skill)], python_setup),
-        ([python_tool("ruff"), "check", str(skill / "scripts")], python_setup),
+        ([python_tool("ruff"), "check", "."], python_setup),
         (["mise", "exec", "--locked", "--", "pnpm", "run", "check:js"], js_setup),
     )
     failed = False

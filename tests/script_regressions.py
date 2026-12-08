@@ -51,7 +51,7 @@ class ScriptRegressions(unittest.TestCase):
             self.assertEqual(validate.main(), 0)
         self.assertEqual(run.call_args_list, [
             call([str(scripts / 'skills-ref'), 'validate', str(skill)], cwd=root, check=False),
-            call([str(scripts / 'ruff'), 'check', str(skill / 'scripts')], cwd=root, check=False),
+            call([str(scripts / 'ruff'), 'check', '.'], cwd=root, check=False),
             call(['mise', 'exec', '--locked', '--', 'pnpm', 'run', 'check:js'], cwd=root, check=False),
         ])
 

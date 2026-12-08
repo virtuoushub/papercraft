@@ -107,7 +107,7 @@ From the repository root, use a virtual environment. The pinned dependencies bel
 python -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements-dev.txt
-ruff check skills/papercraft/scripts scripts/ tests/script_regressions.py
+ruff check .
 python -B -m unittest discover -s tests -p script_regressions.py
 ```
 
@@ -140,8 +140,9 @@ mise exec -- pnpm run test:js
 to apply safe lint fixes separately. The bundled browser templates do not need pnpm or Biome at runtime.
 
 With both sets of dev dependencies installed, `python scripts/validate.py` runs the
-[Agent Skills reference validator](https://agentskills.io/specification#validation), Ruff on the skill's Python scripts,
-and Biome (lint and formatting) on its JavaScript assets. It runs all three checks and exits nonzero if any fail.
+[Agent Skills reference validator](https://agentskills.io/specification#validation), Ruff across the repository's
+Python files, and Biome lint and formatting for the configured JavaScript. See the
+[local quality-check SOP](docs/local-quality-checks.md) for the commands and failure workflow.
 
 ## Local setup doctor
 
