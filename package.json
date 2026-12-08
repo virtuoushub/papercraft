@@ -1,0 +1,13 @@
+{
+  "name": "papercraft",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.26.0+sha512.5b4e5e08e703dcbc8bfe091e747d1cf70b3449d96da39137b050cb4904f3eaa4ce3cf9e45fb09a3290a64f03d8e8b370f95b90ef9a937fd00fb39f83348345a9",
+  "scripts": {
+    "lint:js": "biome lint --error-on-warnings skills/papercraft/assets",
+    "test:js": "node tests/unit.mjs"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.10"
+  }
+}

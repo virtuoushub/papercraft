@@ -27,13 +27,15 @@ To initialize hooks in an existing checkout, run `git lfs install --local`.
 ## Workspace dev dependencies
 
 Both dev container configurations run `bootstrap-devdeps.sh` after creation.
-It creates the workspace `.venv`, installs `requirements-dev.txt`, and sets up
-Playwright's headless Chromium, its Linux libraries, and FFmpeg (`ffmpeg` and
-`ffprobe`). This needs network access and sudo for system packages. It runs
-outside the image build, so the reproducibility check does not include these
-workspace dependencies.
+It creates the workspace `.venv`, installs `requirements-dev.txt`, and uses
+Mise to install the locked Node.js LTS and pnpm versions. pnpm installs Biome
+from the workspace lockfile. The bootstrap also sets up Playwright's headless
+Chromium, its Linux libraries, and FFmpeg (`ffmpeg` and `ffprobe`). This needs
+network access and sudo for system packages. It runs outside the image build,
+so the reproducibility check does not include these workspace dependencies.
 
-For an existing dev container, rerun the same setup from the repository root:
+For an existing dev container, rerun the same setup from the repository root.
+If the image predates the Mise integration, [install Mise](https://mise.jdx.dev/) first or rebuild the container:
 
 ```sh
 bash .devcontainer/bootstrap-devdeps.sh

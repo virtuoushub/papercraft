@@ -101,24 +101,40 @@ time, the slowest prints, whether the hero's cards cut into each other and any p
 
 ## Python scripts and tests
 
-From the repository root, use a virtual environment. The pinned dependencies below were tested with Python 3.15, which is also the dev container's Python version. The [dev container bootstrap](.devcontainer/README.md#workspace-dev-dependencies) sets up `.venv` and the browser and video tools automatically.
+From the repository root, use a virtual environment. The pinned dependencies below were tested with Python 3.15, which is also the dev container's Python version. The [dev container bootstrap](.devcontainer/README.md#workspace-dev-dependencies) installs the Python and JavaScript dev dependencies and the browser and video tools automatically.
 
 ```bash
 python -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements-dev.txt
-python scripts/validate.py
-ruff check tests/script_regressions.py
+ruff check skills/papercraft/scripts scripts/ tests/script_regressions.py
 python -B -m unittest discover -s tests -p script_regressions.py
 ```
 
-`python scripts/validate.py` runs the [Agent Skills reference validator](https://agentskills.io/specification#validation)
-on `skills/papercraft` and Ruff on `skills/papercraft/scripts`. It runs both checks and exits nonzero if either fails.
 Installing `requirements-dev.txt` requires Git to fetch the pinned `skills-ref` source.
 
 On Windows PowerShell, activate with `.\.venv\Scripts\Activate.ps1`. If you only need the image and measurement scripts, install `requirements.txt` instead. The browser templates themselves do not need these Python packages.
 
-### Local browser smoke test
+## JavaScript lint and tests
+
+Install [Mise](https://mise.jdx.dev/) if it is not already available. `mise.toml` and `mise.lock` pin
+Node.js LTS and pnpm. From the repository root:
+
+```bash
+mise install --locked
+mise exec -- pnpm install --frozen-lockfile --ignore-scripts
+mise exec -- pnpm run lint:js
+mise exec -- pnpm run test:js
+```
+
+[Biome](https://biomejs.dev/installation/quick-start/) lints `skills/papercraft/assets/**/*.js` without
+reformatting. Use `mise exec -- pnpm run lint:js --write` to apply safe fixes. The browser templates do not need pnpm or Biome at runtime.
+
+With both sets of dev dependencies installed, `python scripts/validate.py` runs the
+[Agent Skills reference validator](https://agentskills.io/specification#validation), Ruff on the skill's Python scripts,
+and Biome on its JavaScript assets. It runs all three checks and exits nonzero if any fail.
+
+## Local browser smoke test
 
 With the virtual environment active, use an installed Chrome or download Playwright's headless Chromium:
 

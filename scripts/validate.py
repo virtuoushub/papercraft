@@ -1,4 +1,4 @@
-"""Validate the Papercraft skill and lint its Python scripts."""
+"""Validate the Papercraft skill and lint its Python and JavaScript files."""
 
 import subprocess
 import sys
@@ -8,20 +8,19 @@ from pathlib import Path
 def main() -> int:
     root = Path(__file__).resolve().parents[1]
     skill = Path("skills/papercraft")
+    python_setup = "Activate your virtual environment and run `python -m pip install -r requirements-dev.txt`."
+    js_setup = "Install Mise (https://mise.jdx.dev/), then run `mise install --locked` from the repository root."
     commands = (
-        ["skills-ref", "validate", str(skill)],
-        ["ruff", "check", str(skill / "scripts")],
+        (["skills-ref", "validate", str(skill)], python_setup),
+        (["ruff", "check", str(skill / "scripts")], python_setup),
+        (["mise", "exec", "--locked", "--", "pnpm", "run", "lint:js"], js_setup),
     )
     failed = False
-    for command in commands:
+    for command, setup in commands:
         try:
             result = subprocess.run(command, cwd=root, check=False)
         except FileNotFoundError:
-            print(
-                f"{command[0]} not found on PATH. Activate your virtual environment "
-                "and run `python -m pip install -r requirements-dev.txt` from the repository root.",
-                file=sys.stderr,
-            )
+            print(f"{command[0]} not found on PATH. {setup}", file=sys.stderr)
             failed = True
         else:
             if result.returncode != 0:

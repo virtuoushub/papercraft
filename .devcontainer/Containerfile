@@ -1,11 +1,12 @@
 # syntax=docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
-FROM node:22-trixie-slim@sha256:f0960f8dc047f358e3fb428f36ccba21732194fa5f0cac849f401e63e62fb9e6 AS pi-bootstrap
+FROM node:26.14.0-trixie-slim@sha256:0266f6c9d930c7e62881a56f737231ea23fc02b0e96703da0784a09032f71389 AS pi-bootstrap
 ARG SOURCE_DATE_EPOCH
 WORKDIR /opt/pi
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev --ignore-scripts --no-audit --no-fund
 
 FROM ghcr.io/astral-sh/ruff:0.17.6@sha256:2671e9bf3e50c24a88e731f209f9bf01c0360da6857ae36bca680b222efc3528 AS ruff-bootstrap
+FROM ghcr.io/jdx/mise:2026.12.5@sha256:afb28a46627138fce24ecdb91bf0747ace1f2b23285c2fa3a4d1c2d537036b50 AS mise-bootstrap
 
 FROM docker:28.5.2-cli@sha256:625d9431a9f54c5a2bc90f24f0e1c3d55b1349fd857dd85035f98c2c9acbdd4d AS docker-cli
 FROM moby/buildkit:v0.26.2-rootless@sha256:0ffa2fcf6b8757c47d569b3ef0f03f9d5eb3b9ff5ce68d858f994f89b749da0c AS buildkit-cli
@@ -32,6 +33,7 @@ COPY --from=pi-bootstrap /usr/local/bin/node /opt/pi/bin/node
 COPY --from=pi-bootstrap /opt/pi/node_modules /opt/pi/node_modules
 ENV PATH="/opt/pi/bin:/opt/pi/node_modules/.bin:${PATH}"
 COPY --from=ruff-bootstrap /ruff /usr/local/bin/ruff
+COPY --from=mise-bootstrap /usr/local/bin/mise /usr/local/bin/mise
 # Clients only: no daemon, container runtime, or background service.
 COPY --from=docker-cli /usr/local/bin/docker /usr/local/bin/docker
 COPY --from=docker-cli /usr/local/libexec/docker/cli-plugins/docker-buildx /usr/local/libexec/docker/cli-plugins/docker-buildx
@@ -41,6 +43,7 @@ RUN export PYTHONDONTWRITEBYTECODE=1 \
     && python -m pip install --disable-pip-version-check --no-cache-dir --no-compile --only-binary=:all: --require-hashes -r /opt/pip/pip-requirements.txt \
     && python -m pip --version \
     && NODE_DISABLE_COMPILE_CACHE=1 pi --version \
+    && mise --version \
     && ruff --version \
     && docker --version \
     && docker buildx version \
