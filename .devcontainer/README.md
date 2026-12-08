@@ -23,3 +23,46 @@ extracting the binary from [Debian Snapshot](https://snapshot.debian.org/).
 The dependency lock is independent of `SOURCE_DATE_EPOCH`: changing the source
 commit does not select newer packages, and no live apt index is consulted.
 To initialize hooks in an existing checkout, run `git lfs install --local`.
+
+## Container build clients
+
+The image copies only `docker`, the Docker Buildx plugin, and `buildctl` from
+upstream images pinned by digest. It does not install or start Docker Engine,
+`buildkitd`, or a container runtime, and it does not mount a host socket.
+
+To run the reproducibility check from the devcontainer, connect Buildx to an
+existing BuildKit service you trust (use TLS for a network endpoint):
+
+```sh
+docker buildx create --name repro --driver remote <buildkit-endpoint>
+BUILDX_BUILDER=repro bash .devcontainer/check-reproducibility.sh
+```
+
+For direct BuildKit commands, set `BUILDKIT_HOST` to the service address and
+supply its TLS options as needed. Without a daemon or remote builder, the
+clients can report their versions but cannot build images.
+
+### Optional local builder
+
+For a local sanity check without a remote service, select **Papercraft (local
+Docker builder)** when creating a Codespace (under **New with options**), or
+open `.devcontainer/local-builder/devcontainer.json` as the dev container
+configuration on a local Docker host. This opt-in configuration uses the same
+Containerfile and adds the Docker-in-Docker Feature, which starts a local Docker
+daemon. It requires the host to allow privileged dev containers and uses extra
+disk space for images and build cache. A running unprivileged container cannot
+enable this by installing packages.
+
+From that container, first check that the daemon and builder are available:
+
+```sh
+docker info
+docker buildx create --name papercraft-repro --driver docker-container
+docker buildx inspect papercraft-repro --bootstrap
+BUILDX_BUILDER=papercraft-repro bash .devcontainer/check-reproducibility.sh
+```
+
+Commit build-input changes before running the check: it builds from `HEAD`.
+The Feature is pinned by digest and requests an explicit Docker Engine version;
+the Feature install is not part of the image digest comparison. The default
+configuration remains client-only.
