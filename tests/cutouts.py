@@ -6,7 +6,13 @@ Six pieces are drawn once (4x supersampled, so every edge pixel is a true mix) a
 sheet is cut, the cutouts are laid back over a teal card, and the result is compared with the same pieces drawn on
 teal directly: any rim the backdrop left shows as an error in the edge band. Needs numpy and Pillow.
 """
-import argparse, os, re, shutil, subprocess, sys, tempfile
+import argparse
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
 
 import numpy as np
 from PIL import Image, ImageDraw
@@ -61,7 +67,7 @@ def on(pm, al, backdrop):
 def run(script, sheet, out, *args):
     if os.path.isdir(out):
         shutil.rmtree(out)
-    return subprocess.run([sys.executable, '-I', '-B', script, sheet, '--out', out, *args], capture_output=True, text=True)
+    return subprocess.run([sys.executable, '-I', '-B', script, sheet, '--out', out, *args], capture_output=True, text=True, check=False)
 
 
 def boxes_of(stdout):

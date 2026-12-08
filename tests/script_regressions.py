@@ -17,6 +17,7 @@ from PIL import Image
 SCRIPTS = Path(__file__).resolve().parents[1] / 'skills' / 'papercraft' / 'scripts'
 sys.path.insert(0, str(SCRIPTS))
 
+import browser
 import capture
 import paper_textures
 
@@ -63,6 +64,26 @@ class ScriptRegressions(unittest.TestCase):
                 self.assertEqual(validate.main(), 1)
                 self.assertEqual(run.call_count, 3)
                 self.assertEqual(run.call_args.args[0], ['mise', 'exec', '--locked', '--', 'pnpm', 'run', 'check:js'])
+
+    def test_browser_video_probe_and_decode_reject_failed_processes(self):
+        probe_ok = subprocess.CompletedProcess(['ffprobe'], 0, stdout='640,360\n')
+        probe_fail = subprocess.CompletedProcess(['ffprobe'], 1, stdout='', stderr='missing input')
+        decode_fail = subprocess.CompletedProcess(['ffmpeg'], 1, stdout=b'', stderr=b'decode error')
+        cases = [(probe_fail,), (probe_ok, decode_fail)]
+        for replies in cases:
+            with self.subTest(tool=replies[-1].args[0]):
+                results = iter(replies)
+
+                def run(_args, *, check=False, results=results, **_kwargs):
+                    result = next(results)
+                    if check:
+                        result.check_returncode()
+                    return result
+
+                with patch.object(browser.subprocess, 'run', side_effect=run), self.assertRaises(subprocess.CalledProcessError) as error:
+                    browser.video_frames(str(self.folder / 'clip.mp4'))
+                self.assertEqual(error.exception.cmd, replies[-1].args)
+                self.assertEqual(error.exception.stderr, replies[-1].stderr)
 
     def test_ab_sheet_revealed_key_and_detail_row(self):
         self.make_image('ref.png', '#FFFFFF')

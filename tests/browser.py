@@ -10,7 +10,13 @@ H.mixMood, lights its lamps and panes, shows an image card's own back, and a tim
 MP4 with sound has the level it reports. Needs Python, Playwright, Chrome or Chromium, numpy and Pillow.
 The video, film and audio parts also need ffmpeg and ffprobe. About three minutes for the full suite.
 """
-import argparse, os, re, shutil, subprocess, sys, tempfile
+import argparse
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.normpath(os.path.join(HERE, '..')).replace(os.sep, '/')
@@ -24,7 +30,7 @@ ENV = dict(os.environ, MSYS_NO_PATHCONV='1', PYTHONIOENCODING='utf-8')
 
 def py(script, *args, timeout=900):
     r = subprocess.run([sys.executable, '-I', '-B', script, *args], capture_output=True, text=True, encoding='utf-8',
-                       errors='replace', env=ENV, timeout=timeout)
+                       errors='replace', env=ENV, timeout=timeout, check=False)
     return r.returncode, (r.stdout or '') + (r.stderr or '')
 
 
@@ -36,10 +42,10 @@ def video_frames(mp4):
     """Every frame of an MP4 as (grey of the top half, rgb of the bottom half), read at the centre of each half."""
     import numpy as np
     p = subprocess.run(['ffprobe', '-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height',
-                        '-of', 'csv=p=0', mp4], capture_output=True, text=True).stdout.strip().split(',')
+                        '-of', 'csv=p=0', mp4], capture_output=True, text=True, check=True).stdout.strip().split(',')
     w, h = int(p[0]), int(p[1])
     raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', mp4, '-vf', 'scale=in_color_matrix=bt709:in_range=tv,format=rgb24',
-                          '-f', 'rawvideo', '-'], capture_output=True).stdout
+                          '-f', 'rawvideo', '-'], capture_output=True, check=True).stdout
     fr = np.frombuffer(raw, dtype=np.uint8).reshape(-1, h, w, 3).astype(float)
     return [(float(f[h // 8:h * 3 // 8, w // 4:w * 3 // 4].mean()), f[h * 5 // 8:h * 7 // 8, w // 4:w * 3 // 4].reshape(-1, 3).mean(0)) for f in fr]
 
@@ -47,7 +53,7 @@ def video_frames(mp4):
 def audio_levels(mp4):
     """(integrated LUFS, peak dBFS) of an MP4's sound, or None when it has none."""
     r = subprocess.run(['ffmpeg', '-hide_banner', '-nostats', '-i', mp4, '-af', 'ebur128,volumedetect', '-f', 'null', '-'],
-                       capture_output=True, text=True, encoding='utf-8', errors='replace').stderr
+                       capture_output=True, text=True, encoding='utf-8', errors='replace', check=True).stderr
     i, pk = re.findall(r'\bI:\s+(-?[\d.]+) LUFS', r), re.findall(r'max_volume: (-?[\d.]+) dB', r)
     return (float(i[-1]), float(pk[-1])) if i and pk else None
 
@@ -67,10 +73,11 @@ def main():
             if not shutil.which(tool):
                 sys.exit(f'browser.py: {tool} is not on PATH')
     try:
-        import numpy, PIL, playwright  # noqa: F401
+        import numpy as np
+        import playwright  # noqa: F401 - required by the capture subprocess
+        from PIL import Image
     except ImportError as e:
         sys.exit(f'browser.py: {e}; run `python -m pip install -r requirements-dev.txt` in the project virtual environment')
-    from PIL import Image
     tmp = (a.keep or tempfile.mkdtemp(prefix='pc_browser_')).replace('\\', '/')
     os.makedirs(tmp, exist_ok=True)
     fails, n = [], 0
@@ -137,7 +144,6 @@ def main():
 
     if 'film' in parts:
         print('a film: light over time, lamps, lit panes, an image card with its own back, stills at a film time', flush=True)
-        import numpy as np
         out, FILM = f'{tmp}/film', 'tests/pages/film/index.html'
         rc, log = py(CAPTURE, REPO, 'day:time=1', 'night:time=4', 'clip:timeline=4,30', '--page', FILM, '--size', '960x540', '--out', out)
         rc2, log2 = py(CAPTURE, REPO, 'back:time=1', '--page', FILM + '?view=back', '--size', '960x540', '--out', out)
@@ -178,7 +184,7 @@ def main():
             mp4 = f'{out}/clip.mp4'
             if os.path.isfile(mp4):
                 raw = subprocess.run(['ffmpeg', '-v', 'error', '-sseof', '-0.2', '-i', mp4, '-vf', 'scale=in_color_matrix=bt709:in_range=tv,format=rgb24',
-                                      '-f', 'rawvideo', '-'], capture_output=True).stdout
+                                      '-f', 'rawvideo', '-'], capture_output=True, check=True).stdout
                 fr = np.frombuffer(raw, dtype=np.uint8).reshape(-1, 540, 960, 3).astype(float)
                 d = float(np.abs(fr[-1] - night).mean()) if len(fr) else 99.0
                 check(len(fr) > 0 and d <= 4.0, 'a time= still is the frame the video has at that time', f'mean difference {d:.2f} levels (limit 4)')
@@ -194,7 +200,7 @@ def main():
         if lv:
             check(-60 <= lv[1] <= -6, 'paper alone is audible and keeps the kit\'s quiet level', f'peak {lv[1]:.1f} dBFS (expected -60 to -6)')
         tone = f'{tmp}/tone.wav'
-        subprocess.run(['ffmpeg', '-y', '-v', 'error', '-f', 'lavfi', '-i', 'sine=frequency=220:duration=6', '-af', 'volume=-20dB', '-ar', '44100', tone])
+        subprocess.run(['ffmpeg', '-y', '-v', 'error', '-f', 'lavfi', '-i', 'sine=frequency=220:duration=6', '-af', 'volume=-20dB', '-ar', '44100', tone], check=True)
         rc, log = py(CAPTURE, ASSETS, 'mix:timeline=4,30', *T3, '--size', '720p', '--audio', '--music-wav', tone, '--out', out)
         lv = audio_levels(f'{out}/mix.mp4') if rc == 0 else None
         check(rc == 0 and lv is not None, 'the same clip mixes with a music file', '' if rc == 0 else tail(log))
@@ -204,7 +210,7 @@ def main():
 
         def tail_db(mp4):   # the mean level of the last quarter second
             r = subprocess.run(['ffmpeg', '-hide_banner', '-nostats', '-sseof', '-0.25', '-i', mp4, '-af', 'volumedetect', '-f', 'null', '-'],
-                               capture_output=True, text=True, encoding='utf-8', errors='replace').stderr
+                               capture_output=True, text=True, encoding='utf-8', errors='replace', check=True).stderr
             m = re.findall(r'mean_volume: (-?[\d.]+) dB', r)
             return float(m[-1]) if m else None
         faded, kept = (tail_db(f'{out}/mix.mp4'), tail_db(f'{out}/loop.mp4')) if rc == 0 and rc2 == 0 else (None, None)
