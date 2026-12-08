@@ -79,6 +79,7 @@ BUILDX_BUILDER=papercraft-repro bash .devcontainer/check-reproducibility.sh
 ```
 
 Commit build-input changes before running the check: it builds from `HEAD`.
-The Feature is pinned by digest and requests an explicit Docker Engine version;
-the Feature install is not part of the image digest comparison. The default
-configuration remains client-only.
+The Feature ID uses an exact version tag in `local-builder/devcontainer.json`,
+and `local-builder/devcontainer-lock.json` pins its digest. The Feature requests
+an explicit Docker Engine version, and its installation is not part of the image
+digest comparison. The default configuration remains client-only.
