@@ -99,6 +99,12 @@ see another format. For review frames, `python skills/papercraft/scripts/capture
 time, the slowest prints, whether the hero's cards cut into each other and any page error; `--size reel
 "clip:timeline=8,30" --audio` renders a vertical clip with its sound and encodes the MP4.
 
+## Codespaces with a local Docker builder
+
+[Create a Codespace with the local Docker builder](https://codespaces.new/virtuoushub/papercraft?ref=test%2Flocal-papercraft-smoke&devcontainer_path=.devcontainer%2Flocal-builder%2Fdevcontainer.json). The URL preselects the branch (`ref`) and dev container configuration (`devcontainer_path`); review the options before creating it. Change `ref` to use another branch that already contains the configuration on GitHub.
+
+You can also open **Code → Codespaces → ⋯ → New with options** on GitHub and select **Papercraft (local Docker builder)**. Once it opens, run `docker info`, then follow the [local builder setup](.devcontainer/README.md#optional-local-builder) to run the reproducibility check. The default Codespace has Docker clients but no daemon. An existing `*.github.dev` Codespace URL opens that workspace; it doesn't change its configuration.
+
 ## Python scripts and tests
 
 From the repository root, use a virtual environment. The pinned dependencies below were tested with Python 3.15, which is also the dev container's Python version. The [dev container bootstrap](.devcontainer/README.md#workspace-dev-dependencies) installs the Python and JavaScript dev dependencies and the browser and video tools automatically.
