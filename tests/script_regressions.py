@@ -10,7 +10,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import call, patch
 
 from PIL import Image
 
@@ -19,6 +19,8 @@ sys.path.insert(0, str(SCRIPTS))
 
 import capture
 import paper_textures
+
+from scripts import validate
 
 
 class ScriptRegressions(unittest.TestCase):
@@ -35,6 +37,32 @@ class ScriptRegressions(unittest.TestCase):
 
     def make_image(self, name, colour):
         Image.new('RGB', (96, 64), colour).save(self.folder / name)
+
+    def test_validate_prefers_python_environment_tools_without_activation(self):
+        scripts = self.folder / 'venv-scripts'
+        skill = Path('skills/papercraft')
+        root = SCRIPTS.parents[2]
+        with (
+            patch('sysconfig.get_path', return_value=str(scripts)),
+            patch('shutil.which', side_effect=lambda tool, *, path: str(Path(path) / tool)),
+            patch.object(validate.subprocess, 'run', return_value=subprocess.CompletedProcess([], 0)) as run,
+        ):
+            self.assertEqual(validate.main(), 0)
+        self.assertEqual(run.call_args_list, [
+            call([str(scripts / 'skills-ref'), 'validate', str(skill)], cwd=root, check=False),
+            call([str(scripts / 'ruff'), 'check', str(skill / 'scripts')], cwd=root, check=False),
+            call(['mise', 'exec', '--locked', '--', 'pnpm', 'run', 'check:js'], cwd=root, check=False),
+        ])
+
+    def test_validate_reports_failure_without_skipping_other_checks(self):
+        for failing_check in (0, 1, 2):
+            with self.subTest(failing_check=failing_check), patch.object(
+                validate.subprocess, 'run',
+                side_effect=[subprocess.CompletedProcess([], int(i == failing_check)) for i in range(3)],
+            ) as run:
+                self.assertEqual(validate.main(), 1)
+                self.assertEqual(run.call_count, 3)
+                self.assertEqual(run.call_args.args[0], ['mise', 'exec', '--locked', '--', 'pnpm', 'run', 'check:js'])
 
     def test_ab_sheet_revealed_key_and_detail_row(self):
         self.make_image('ref.png', '#FFFFFF')
