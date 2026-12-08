@@ -39,7 +39,6 @@ export function mix(a, b, t) {
 export function shade(c, k) {
   return k < 0 ? mix(c, '#2b1a0e', Math.min(1, -k)) : mix(c, '#fff7e8', Math.min(1, k));
 }
-const shade_ = shade; // for scopes where `shade` is an option name
 export function rgba(c, a) {
   const [r, g, b] = toRGB(c);
   return `rgba(${r},${g},${b},${a})`;
@@ -185,7 +184,7 @@ export const shape = {
     // a lobed half-ellipse: scallops along the top, sides meeting the base at right angles (no slivers at the feet)
     const ph = r() * Math.PI, k = Math.max(1, lobes) / 2, out = [];
     for (let i = 0; i <= n; i++) {
-      const a = (i / n) * Math.PI, rr = 1 - depth * (1 - Math.pow(Math.abs(Math.sin(a * k * 2 + ph)), 0.6)) + (r() - 0.5) * 0.01;
+      const a = (i / n) * Math.PI, rr = 1 - depth * (1 - Math.abs(Math.sin(a * k * 2 + ph)) ** 0.6) + (r() - 0.5) * 0.01;
       out.push([Math.cos(a) * (w / 2) * rr, Math.max(0, Math.sin(a)) * h * rr]);
     }
     out[0][1] = 0; out[n][1] = 0;
@@ -200,7 +199,7 @@ export const shape = {
     const phase = r() * Math.PI * 2, wob = edgeNoise(r, 16);
     const R = (t) => {
       const s = Math.abs(Math.sin((lobes * t + phase) / 2));
-      const lobe = spiky ? 1 - depth + depth * 2 * Math.pow(1 - s, 6) - depth * 0.6 : 1 - depth + depth * Math.pow(s, 0.55);
+      const lobe = spiky ? 1 - depth + depth * 2 * (1 - s) ** 6 - depth * 0.6 : 1 - depth + depth * s ** 0.55;
       return lobe * (1 + wobble * wob((t / (Math.PI * 2)) * 16));
     };
     if (!stalk) {
@@ -238,7 +237,7 @@ export const shape = {
     const top = [];
     for (let i = 0; i <= n; i++) {
       const u = i / n, ph = (u * crests) % 1;
-      top.push([-w / 2 + u * w, h * (0.45 + 0.55 * Math.pow(Math.sin(ph * Math.PI), 0.7)) * (0.9 + 0.1 * Math.sin(u * 9 + r()))]);
+      top.push([-w / 2 + u * w, h * (0.45 + 0.55 * Math.sin(ph * Math.PI) ** 0.7) * (0.9 + 0.1 * Math.sin(u * 9 + r()))]);
     }
     return [[-w / 2, 0], ...top, [w / 2, 0]];
   },
@@ -298,7 +297,7 @@ export const shape = {
       if (i === 0 || i === n) y = 0;
       top.push([x, Math.max(0, y)]);
     }
-    return [[-hw, 0], ...top.filter((p, i) => i > 0 && i < top.length - 1), [hw, 0]];
+    return [[-hw, 0], ...top.filter((_p, i) => i > 0 && i < top.length - 1), [hw, 0]];
   },
 
 };
@@ -398,7 +397,8 @@ export function neutralTooth(size = 256, seed = 17) {
     g.strokeStyle = r() < 0.6 ? 'rgba(255,255,255,0.35)' : 'rgba(0,0,0,0.25)'; g.lineWidth = 0.8 + r() * 0.8;
     g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(an) * l, y + Math.sin(an) * l); g.stroke();
   }
-  return (_tooth = c);
+  _tooth = c;
+  return c;
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -437,7 +437,8 @@ function feltPattern() {
     g.strokeStyle = r() < 0.55 ? 'rgba(255,250,238,0.2)' : 'rgba(40,22,6,0.14)'; g.lineWidth = 0.7 + r() * 0.8;
     g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(an) * l, y + Math.sin(an) * l); g.stroke();
   }
-  return (_felt = c);
+  _felt = c;
+  return c;
 }
 /** Composite part image M (device pixels, print-sized) onto g as one cut-paper layer. Sizes in print pixels. */
 function appliquePart(g, M, W, H, o, r) {
@@ -482,13 +483,7 @@ function appliquePart(g, M, W, H, o, r) {
   }
   g.restore();
 }
-function pathOf(pts) { const p = new Path2D(); pts.forEach(([x, y], i) => (i ? p.lineTo(x, y) : p.moveTo(x, y))); p.closePath(); return p; }
-/** A canvas fillStyle (hex, rgb() or rgba()) as '#rrggbb'; gradients and patterns fall back to a warm mid tone. */
-function colorOf(s) {
-  if (typeof s !== 'string') return '#8a7a60';
-  if (s[0] === '#') return s.length === 4 ? '#' + [...s.slice(1)].map((ch) => ch + ch).join('') : s.slice(0, 7);
-  const m = s.match(/[\d.]+/g); return m ? toHex(m.slice(0, 3).map(Number)) : '#8a7a60';
-}
+function pathOf(pts) { const p = new Path2D(); pts.forEach(([x, y], i) => { if (i) p.lineTo(x, y); else p.moveTo(x, y); }); p.closePath(); return p; }
 
 // The tooth in soft-light, computed here rather than by the canvas: a CPU canvas blends soft-light per pixel in
 // floats (~70 ns a pixel: about a sixth of a whole build); the same W3C formula through a lookup table is ~10x faster
@@ -724,7 +719,7 @@ export function printCard(pts, { pxPerUnit = 64, scale = 1, sheet = null, seed =
         for (let i = 0; i < poly.length; i++) {
           const [x0, y0] = poly[i], [x1, y1] = poly[(i + 1) % poly.length];
           const len = Math.hypot(x1 - x0, y1 - y0); if (len < 1e-9) continue;
-          if (sk && sk(x0, y0, x1, y1)) { s += len; continue; }
+          if (typeof sk === 'function' && sk(x0, y0, x1, y1)) { s += len; continue; }
           const nx = sgn * (y1 - y0) / len, ny = -sgn * (x1 - x0) / len;     // normal pointing off the card
           const facing = Math.max(0, nx * lx + ny * ly);
           const n = Math.max(1, Math.ceil(len / (width * 0.45)));
@@ -792,7 +787,7 @@ export function printCard(pts, { pxPerUnit = 64, scale = 1, sheet = null, seed =
   tracePath(g, pts);
   g.fillStyle = '#000';
   g.fill();
-  if (holes && holes.length) { g.globalCompositeOperation = 'destination-out'; for (const h of holes) { tracePath(g, h); g.fill(); } }
+  if (holes?.length) { g.globalCompositeOperation = 'destination-out'; for (const h of holes) { tracePath(g, h); g.fill(); } }
   g.restore();
   // mean colour of the printed area (for card sides, shadows, palette checks)
   const m = makeCanvas(8, 8), mg = m.getContext('2d', { willReadFrequently: true });
@@ -830,7 +825,7 @@ export function fillLimb(g, x0, y0, cx, cy, x1, y1, w0, w1, n = 16) {
     const w = (w0 + (w1 - w0) * t) / 2;
     L.push([x - dy / dl * w, y + dx / dl * w]); R.push([x + dy / dl * w, y - dx / dl * w]);
   }
-  g.beginPath(); L.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
+  g.beginPath(); L.forEach(([x, y], i) => { if (i) g.lineTo(x, y); else g.moveTo(x, y); });
   for (let i = R.length - 1; i >= 0; i--) g.lineTo(R[i][0], R[i][1]);
   g.closePath(); g.fill();
   g.beginPath(); g.arc(x1, y1, Math.max(w1 / 2, 1e-4), 0, Math.PI * 2); g.fill();
@@ -881,7 +876,7 @@ export function tierTips(pts, box, n = 140) {
 /** One world's folk motifs (the countryside example's), an example set: write your subject's own. In shape units: a sprig (stem with
  *  paired leaves), a berry cluster, a five-petal flower with a dotted centre. Sizes are absolute (pass U fractions). */
 export const motif = {
-  sprig(g, x, y, len, ang, color, r) {
+  sprig(g, x, y, len, ang, color, _r) {
     g.save(); g.translate(x, y); g.rotate(ang); g.strokeStyle = g.fillStyle = color; g.lineCap = 'round'; g.lineWidth = len * 0.07;
     g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(len * 0.12, len * 0.5, 0, len); g.stroke();
     for (let k = 1; k <= 4; k++) for (const sd of [-1, 1]) {
@@ -891,7 +886,7 @@ export const motif = {
     fillLeaf(g, 0, len * 0.96, len * 0.2, Math.PI / 2, 0.3);
     g.restore();
   },
-  berries(g, x, y, rad, color, r) {
+  berries(g, x, y, rad, _color, r) {
     for (let k = 0; k < 3 + Math.floor(r() * 3); k++) {
       const a = r() * Math.PI * 2, d = rad * 1.3 * Math.sqrt(r());
       g.beginPath(); g.arc(x + Math.cos(a) * d, y + Math.sin(a) * d, rad, 0, Math.PI * 2); g.fill();
@@ -1002,7 +997,7 @@ export function fromDrawing(draw, { w = 2, h = 2, res = 80, simplify = 0.8, name
  */
 export function drawnPiece(draw, { w = 2, h = 2, res = 80, simplify = 0.8, finish = true, layered = true, layer = {}, name = '' } = {}) {
   // layered (default): every fill is its own cut-paper layer (P.parts): draw back to front; ink(c, 'print') = flat detail
-  const pts = fromDrawing((g) => draw(g, (c, how) => (how === 'print' ? 'rgba(0,0,0,0)' : '#000')), { w, h, res, simplify, name }); // print details never change the cut
+  const pts = fromDrawing((g) => draw(g, (_c, how) => (how === 'print' ? 'rgba(0,0,0,0)' : '#000')), { w, h, res, simplify, name }); // print details never change the cut
   const paint = (P) => {
     if (layered) P.parts((g, ink) => draw(g, ink), layer); else P.draw((g) => draw(g, (c) => c));
     if (finish) { P.marks('dot', { color: '#2a1608', alpha: 0.12, size: 0.025, density: 0.4 }); P.innerShade('#3a2010', { alpha: 0.3, blurPx: 8 }); }
@@ -1043,7 +1038,7 @@ export function pathLine(ctrl, { step = 0.5 } = {}) {
 export const draw2 = {
   ell(g, x, y, rx, ry, rot = 0) { g.beginPath(); g.ellipse(x, y, rx, ry, rot, 0, Math.PI * 2); g.fill(); },
   rect(g, x, y, w, h, rr = 0) { g.beginPath(); if (g.roundRect && rr > 0) g.roundRect(x, y, w, h, rr); else g.rect(x, y, w, h); g.fill(); },
-  poly(g, pts) { g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); g.fill(); },
+  poly(g, pts) { g.beginPath(); pts.forEach(([x, y], i) => { if (i) g.lineTo(x, y); else g.moveTo(x, y); }); g.closePath(); g.fill(); },
 };
 
 // ---------------------------------------------------------------------------------------------------------------

@@ -70,7 +70,7 @@ export function finish(out, sr, { attack, tailFrom, peakWithin = 0.0055 }) {
     peak = Math.max(peak, Math.abs(v)); ss += v * v;
   }
   const crest = peak / Math.sqrt(ss / n + 1e-12);
-  const g = (1 / early) * clamp(Math.pow(crest / 8, 0.85), 0.8, 1.25);
+  const g = (1 / early) * clamp((crest / 8) ** 0.85, 0.8, 1.25);
   for (let i = 0; i < n; i++) out[i] *= g;
   return out;
 }
@@ -131,9 +131,9 @@ export function flapParams({ size = 0.5, up = true, seed = 1, lastSt = null }, F
     if (cand > hi || cand < lo) cand = lastSt - dir * F.pitchMinStepSt * 1.5;
     st = clamp(cand, lo, hi);
   }
-  const pitch = Math.pow(2, st / 12);
-  const dur = lerp(F.durMin, F.durMax, Math.pow(size, F.durCurve)) * Math.pow(pitch, -F.durPitch) * (1 + (r() * 2 - 1) * F.durJitter);
-  const level = F.gain * lerp(F.sizeGainMin, 1, size) * (up ? 1 : Math.pow(10, F.downGainDb / 20));
+  const pitch = 2 ** (st / 12);
+  const dur = lerp(F.durMin, F.durMax, size ** F.durCurve) * pitch ** -F.durPitch * (1 + (r() * 2 - 1) * F.durJitter);
+  const level = F.gain * lerp(F.sizeGainMin, 1, size) * (up ? 1 : 10 ** (F.downGainDb / 20));
   return { st, pitch, dur, level, synthSeed: (r() * 4294967296) >>> 0 };
 }
 
@@ -146,8 +146,8 @@ export function synthFlap({ size = 0.5, up = true, pitch = 0.7, dur = 0.15, seed
   const rng = mulberry32(seed);
   const resF = [0, 1, 2].map(() => 1 + (rng() * 2 - 1) * 0.06), resG = [0, 1, 2].map(() => 1 + (rng() * 2 - 1) * 0.18);
   const big01 = smooth((s - F.brightFrom) / (F.brightTo - F.brightFrom));
-  const bright = F.brightSmall * Math.pow(F.brightLarge / F.brightSmall, big01) * (up ? 1 : F.downBright);
-  const tiltHz = (up ? F.tiltSmall * Math.pow(F.tiltLarge / F.tiltSmall, big01) : F.tiltSmallDown * Math.pow(F.tiltLargeDown / F.tiltSmallDown, big01)) * Math.pow(pitch, 0.5) * (1 - F.airTilt * air);
+  const bright = F.brightSmall * (F.brightLarge / F.brightSmall) ** big01 * (up ? 1 : F.downBright);
+  const tiltHz = (up ? F.tiltSmall * (F.tiltLarge / F.tiltSmall) ** big01 : F.tiltSmallDown * (F.tiltLargeDown / F.tiltSmallDown) ** big01) * pitch ** 0.5 * (1 - F.airTilt * air);
   const fs = pitch * bright, ts = 1 / Math.sqrt(fs);
   const noise = noiseGen((rng() * 4294967296) | 0);
   const bed = new Float32Array(n), gr = new Float32Array(n), th = new Float32Array(n), out = new Float32Array(n);
@@ -196,7 +196,7 @@ export function synthFlap({ size = 0.5, up = true, pitch = 0.7, dur = 0.15, seed
   const nq = 2 + Math.floor(rng() * 4);
   for (let k = 0; k < nq; k++) { const t = tStop + 0.007 + rng() * Math.max(0, 0.88 * T - tStop - 0.007); grain(gr, sr, noise, t, F.grainAmp * (0.25 + rng() * 0.5) * E(t), (0.0002 + rng() * 0.0005) * ts); }
   // thump excitation for big cards
-  if (s > 0.3) { const big = (s - 0.3) / 0.7, k = 1 + Math.floor(rng() * 2); for (let i = 0; i < k; i++) grain(th, sr, noise, 0.001 + rng() * 0.004, F.thump * Math.pow(big, 1.4) * (up ? 1 : F.thumpDown), 0.0035); }
+  if (s > 0.3) { const big = (s - 0.3) / 0.7, k = 1 + Math.floor(rng() * 2); for (let i = 0; i < k; i++) grain(th, sr, noise, 0.001 + rng() * 0.004, F.thump * big ** 1.4 * (up ? 1 : F.thumpDown), 0.0035); }
 
   // filters: y = HP( LP( LP( tilt( gBed*BPbed(bed) + sum gRes*BPk(gr) + direct*gr ) ) ) ) + BPthump(th)
   const bpBed = new Biquad('bp', F.bedHz * fs, F.bedQ, sr), gBed = up ? F.bedGain : F.bedGainDown;
@@ -218,7 +218,7 @@ export function synthFlap({ size = 0.5, up = true, pitch = 0.7, dur = 0.15, seed
   const tr = (up ? F.airRise : F.airRiseDown) * (0.8 + 0.4 * rng()) * (0.7 + 0.6 * s), kA = Math.exp(-1 / (tr * sr));
   const gA = (up ? F.airGain : F.airGainDown) * lerp(F.airSmall, 1, big01) * Math.E * (1 - kA);
   const aL = 1 - Math.exp((-2 * Math.PI * F.airLpHz * Math.sqrt(pitch)) / sr);
-  const lowAmp = F.lowGain * Math.pow(clamp((s - F.lowFrom) / (1 - F.lowFrom), 0, 1), 0.8) * (up ? 1 : F.lowDown);
+  const lowAmp = F.lowGain * clamp((s - F.lowFrom) / (1 - F.lowFrom), 0, 1) ** 0.8 * (up ? 1 : F.lowDown);
   const fT = 2 * Math.sin((Math.PI * ((F.lowHz * Math.sqrt(pitch)) / (0.8 + 0.4 * s))) / sr), qT = 1 / F.lowQ, kT = Math.exp(-1 / (F.lowTau * sr));
   let e1 = 1, e2 = 0, al = 0, ab = 0, aw = 0, lo2 = 0, lb = 0, eT = lowAmp;
   for (let i = 0; i < n; i++) {
@@ -243,8 +243,8 @@ export const SURFACES = {
 /** A paper footstep: a dull ~70 ms tap. Returns { buf, level }. */
 export function synthStep({ surface = 'grass', foot = 0, seed = 1, sr = 48000 } = {}) {
   const V = SURFACES[surface] || SURFACES.grass, r = mulberry32(seed);
-  const st = (r() * 2 - 1) * 1.6 + (foot ? 0.5 : -0.5), fs = Math.pow(2, st / 12);
-  const T = 0.07 * (0.92 + r() * 0.16) * Math.pow(fs, -0.3), n = Math.ceil((T + 0.01) * sr);
+  const st = (r() * 2 - 1) * 1.6 + (foot ? 0.5 : -0.5), fs = 2 ** (st / 12);
+  const T = 0.07 * (0.92 + r() * 0.16) * fs ** -0.3, n = Math.ceil((T + 0.01) * sr);
   const noise = noiseGen((r() * 4294967296) | 0);
   const bed = new Float32Array(n), gr = new Float32Array(n), kn = new Float32Array(n), out = new Float32Array(n);
   const kBed = Math.exp(-1 / ((T / 4.6) * sr));

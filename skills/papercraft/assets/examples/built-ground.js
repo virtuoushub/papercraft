@@ -196,7 +196,7 @@ export function terrace({ w = 8, d = 6, h = 2, colors = {}, paper, paints = {}, 
 export function stairs({ steps = 4, rise = 0.45, run = 1.1, w = 2.6, colors = {}, paper, paints = {}, seed = 1, thickness = 0.06, edgeWidth = 0.05, rimLight, risers = true, print = {} } = {}) {
   const g = new THREE.Group(), wood = colors.wood || '#a8683a';
   const base = { paper, thickness, edgeWidth, ...(rimLight ? { rimLight } : {}), pxPerUnit: print.pxPerUnit ?? 64, effects: print.effects ?? 1 };
-  const L = steps * run, H = steps * rise;
+  const L = steps * run;
   // the stringers: stepped side boards standing on the page along the run, in the YZ plane at x = +-w/2
   const stringerPts = [[0, 0], [0, rise]];
   for (let k = 0; k < steps; k++) { stringerPts.push([(k + 1) * run, (k + 1) * rise]); if (k < steps - 1) stringerPts.push([(k + 1) * run, (k + 2) * rise]); }

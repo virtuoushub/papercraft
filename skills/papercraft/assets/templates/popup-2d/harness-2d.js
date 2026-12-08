@@ -123,7 +123,7 @@ export function createHarness2D({ view = {}, light = [-0.7, 1.1, 0.4], grade = '
       }
     };
     const ribbon = (fx, w, col, wob = 0) => { x.strokeStyle = col; x.lineWidth = w * GQ; x.lineCap = x.lineJoin = 'round'; x.beginPath(); for (let z = GZ0; z <= GZ1; z += 0.5) (z === GZ0 ? x.moveTo : x.lineTo).call(x, X(fx(z) + wob * Math.sin(z * 1.1 + w)), Z(z)); x.stroke(); };
-    const line = (pts, w, col) => { x.strokeStyle = col; x.lineWidth = w * GQ; x.lineCap = x.lineJoin = 'round'; x.beginPath(); pts.forEach(([wx, wz], i) => (i ? x.lineTo(X(wx), Z(wz)) : x.moveTo(X(wx), Z(wz)))); x.stroke(); };
+    const line = (pts, w, col) => { x.strokeStyle = col; x.lineWidth = w * GQ; x.lineCap = x.lineJoin = 'round'; x.beginPath(); pts.forEach(([wx, wz], i) => { if (i) x.lineTo(X(wx), Z(wz)); else x.moveTo(X(wx), Z(wz)); }); x.stroke(); };
     const drifts = (fn, { n = 14000, inside = 0.55, outside = 0.02, threshold = 0.6 } = {}) => {   // sparse and clustered: an even sprinkle reads as a stamp
       const mask = P2.tileNoise(128, 7, rnd), at = (px, py) => mask[(Math.floor(py / H * 128) & 127) * 128 + (Math.floor(px / W * 128) & 127)];
       for (let k = 0; k < n; k++) { const px = rnd() * W, py = rnd() * H; if (rnd() > (at(px, py) > threshold ? inside : outside)) continue; fn(px, py); }
@@ -173,7 +173,7 @@ export function createHarness2D({ view = {}, light = [-0.7, 1.1, 0.4], grade = '
     const pr = P2.printCard(pts, { pxPerUnit: Q, sheet, seed, holes, paint: (P) => {
       paint(P);
       P.draw((gg) => { const gr = gg.createLinearGradient(0, P.box.y0, 0, P.box.y0 + 0.4); gr.addColorStop(0, 'rgba(60,34,14,0.14)'); gr.addColorStop(1, 'rgba(60,34,14,0)'); gg.fillStyle = gr; gg.fillRect(P.box.x0 - 1, P.box.y0 - 1, P.box.w + 2, 1.4); });
-      P.rim({ width: 0.08, skip: (x0, y0, x1, y1) => Math.abs(y0 - P.box.y0) < 1e-6 && Math.abs(y1 - P.box.y0) < 1e-6 }); // the base is a fold: no edge
+      P.rim({ width: 0.08, skip: (_x0, y0, _x1, y1) => Math.abs(y0 - P.box.y0) < 1e-6 && Math.abs(y1 - P.box.y0) < 1e-6 }); // the base is a fold: no edge
     } });
     const q = pr.pxPerUnit, box = pr.box, [, by0, k0] = proj(x, 0, z);
     const fy = (by0 - box.h * 0.5 * cosP * S0 * k0) / H0;                        // the card's middle, as a fraction of the frame

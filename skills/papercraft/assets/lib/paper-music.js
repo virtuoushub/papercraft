@@ -19,7 +19,7 @@ function mulberry32(seed) {
 }
 
 export function midiToHz(midi) {
-  return 440 * Math.pow(2, (midi - 69) / 12);
+  return 440 * 2 ** ((midi - 69) / 12);
 }
 
 /** How long a felt-piano note rings by itself (s): longer in the bass. */
@@ -43,15 +43,15 @@ export function synthFeltPiano(midi, seed = 1, sr = 48000, { duration = null, wa
   const hAmps = Array.from({ length: maxH }, (_, k) => {
     const h = k + 1;
     // felt hammer heavily damps upper partials (> 3rd harmonic)
-    const felt = Math.pow(h, -1.95 - 0.35 * warmth) * (h === 2 ? 0.85 : 1);
+    const felt = h ** (-1.95 - 0.35 * warmth) * (h === 2 ? 0.85 : 1);
     return felt * (0.92 + r() * 0.16);
   });
   const baseTau = dur * 0.38;
   const hDecay = Array.from({ length: maxH }, (_, k) => {
     const h = k + 1;
-    return Math.exp(-1 / (Math.max(0.06, baseTau / Math.pow(h, 0.72)) * sr));
+    return Math.exp(-1 / (Math.max(0.06, baseTau / h ** 0.72) * sr));
   });
-  const stringMults = detunes.map((cents) => Math.pow(2, cents / 1200));
+  const stringMults = detunes.map((cents) => 2 ** (cents / 1200));
 
   // Precompute oscillator increments & decaying envelopes per harmonic x string
   const osc = [];
@@ -424,7 +424,7 @@ export class FeltPianoPlayer {
       if (this.nextBarAt < now) this.nextBarAt = now + 0.05;     // a stalled tab: pick up now, never schedule in the past
       while (this.nextBarAt < now + 1.5) {
         const bar = score.bars[this.barIdx % score.bars.length], t = this.nextBarAt;
-        (bar.chord || []).forEach((m, i) => note(m, bar.chordVel ?? score.chordVel, t + i * 0.028, -0.25 + i * 0.14));
+        (bar.chord || []).forEach((m, i) => { note(m, bar.chordVel ?? score.chordVel, t + i * 0.028, -0.25 + i * 0.14); });
         for (const [b, m, v = score.bassVel] of bar.bass || []) note(m, v, t + b * beatSec, -0.2);
         for (const [b, m, v = score.melodyVel] of bar.melody || []) note(m, v, t + b * beatSec, 0.15);
         this.nextBarAt += barBeats(bar) * beatSec;
@@ -452,6 +452,6 @@ export class FeltPianoPlayer {
   chime(notes = [72, 76, 79, 84], { vel = 0.12, step = 0.07 } = {}) {
     if (!this.ctx || this.muted || this.ctx.state !== 'running') return;
     const t0 = this.ctx.currentTime + 0.02;
-    notes.forEach((m, i) => scheduleHarpPluck(this.ctx, this.chain.bus, m, t0 + i * step, { vel, pan: clamp((i - 1.5) * 0.15, -0.6, 0.6) }));
+    notes.forEach((m, i) => { scheduleHarpPluck(this.ctx, this.chain.bus, m, t0 + i * step, { vel, pan: clamp((i - 1.5) * 0.15, -0.6, 0.6) }); });
   }
 }

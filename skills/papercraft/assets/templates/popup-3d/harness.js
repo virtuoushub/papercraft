@@ -292,7 +292,7 @@ export function createHarness({ bounds = { x0: -64, x1: 64, z0: -62, z1: 38 }, g
         const [x0, z0] = pts[i], [x1, z1] = pts[(i + 1) % pts.length], L = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.ceil(L / 0.18));
         for (let k = 0; k < n; k++) { const t = k / n, j = (rnd() - 0.5) * 0.12 + Math.sin((x0 + z0 + t * L) * 1.7) * 0.05; out.push([x0 + (x1 - x0) * t + j, z0 + (z1 - z0) * t + j]); }
       }
-      g.beginPath(); out.forEach(([x, z], i) => (i ? g.lineTo(X(x), Z(z)) : g.moveTo(X(x), Z(z)))); g.closePath();
+      g.beginPath(); out.forEach(([x, z], i) => { if (i) g.lineTo(X(x), Z(z)); else g.moveTo(X(x), Z(z)); }); g.closePath();
       g.fillStyle = fill; g.fill(); g.strokeStyle = fringe; g.lineWidth = 0.15 * ppu; g.stroke();   // the torn paper's white fibrous edge, ~2-4 px on screen
     };
     const band = (fx, half, z0 = G.z0, z1 = G.z1) => {
@@ -330,7 +330,7 @@ export function createHarness({ bounds = { x0: -64, x1: 64, z0: -62, z1: 38 }, g
       const inside = (x, z, poly = pts) => { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [xi, zi] = poly[i], [xj, zj] = poly[j]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) c = !c; } return c; };
       const fill = (poly, col) => {
         if (edge === 'torn') { torn(poly, col); return; }
-        g.fillStyle = col; g.beginPath(); poly.forEach(([x, z], i) => (i ? g.lineTo(X(x), Z(z)) : g.moveTo(X(x), Z(z)))); g.closePath(); g.fill();
+        g.fillStyle = col; g.beginPath(); poly.forEach(([x, z], i) => { if (i) g.lineTo(X(x), Z(z)); else g.moveTo(X(x), Z(z)); }); g.closePath(); g.fill();
         g.strokeStyle = 'rgba(40,28,18,0.35)'; g.lineWidth = 0.06 * ppu; g.stroke();   // a cut edge: a thin dark lip
       };
       if (rim) fill(rimPts || about(1.07), rim);
@@ -350,11 +350,11 @@ export function createHarness({ bounds = { x0: -64, x1: 64, z0: -62, z1: 38 }, g
       }
       if (foam) {   // a broken pale line just inside the shore (a sea, a lake in wind)
         g.strokeStyle = foam; g.lineWidth = 0.14 * ppu; g.setLineDash([0.9 * ppu, 0.6 * ppu]); g.beginPath();
-        about(0.96).forEach(([x, z], i) => (i ? g.lineTo(X(x), Z(z)) : g.moveTo(X(x), Z(z)))); g.closePath(); g.stroke(); g.setLineDash([]);
+        about(0.96).forEach(([x, z], i) => { if (i) g.lineTo(X(x), Z(z)); else g.moveTo(X(x), Z(z)); }); g.closePath(); g.stroke(); g.setLineDash([]);
       }
       return (x, z) => inside(x, z);
     };
-    const line = (pts, w, col) => { g.strokeStyle = col; g.lineWidth = w * ppu; g.lineCap = 'round'; g.lineJoin = 'round'; g.beginPath(); pts.forEach(([x, z], i) => (i ? g.lineTo(X(x), Z(z)) : g.moveTo(X(x), Z(z)))); g.stroke(); };
+    const line = (pts, w, col) => { g.strokeStyle = col; g.lineWidth = w * ppu; g.lineCap = 'round'; g.lineJoin = 'round'; g.beginPath(); pts.forEach(([x, z], i) => { if (i) g.lineTo(X(x), Z(z)); else g.moveTo(X(x), Z(z)); }); g.stroke(); };
     const drifts = (fn, { n = 9000, inside = 0.5, outside = 0.005, threshold = 0.68 } = {}) => {   // sparse and clustered: an even sprinkle reads as a stamp
       const mask = P2.tileNoise(256, 9, rnd), at = (x, y) => mask[(Math.floor(y / H * 256) & 255) * 256 + (Math.floor(x / W * 256) & 255)];
       for (let k = 0, N = Math.round(n * dens); k < N; k++) { const x = rnd() * W, y = rnd() * H; if (rnd() > (at(x, y) > threshold ? inside : outside)) continue; fn(x, y); }

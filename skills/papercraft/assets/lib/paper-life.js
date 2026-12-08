@@ -50,7 +50,8 @@ const puffTexture = () => {
   for (let a = 0; a <= 9.5; a += 0.2) { const r = (0.07 + a * 0.062) / 0.9 * 64, x = 64 + (0.02 / 0.9) * 64 + Math.cos(a) * r, y = 64 - (0.05 / 0.9) * 64 + Math.sin(a) * r; if (a === 0) g.moveTo(x, y); else g.lineTo(x, y); }
   g.stroke();
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.offset.set(0.5, 0.5);   // shape units (-0.5..0.5) -> uv
-  return (_puffTex = t);
+  _puffTex = t;
+  return t;
 };
 // a soft round blot: as a colour map with alpha (sprites), or as a grey alpha map (three reads alphaMap from green)
 const radialTexture = (soft = 0.55, asAlphaMap = false) => {
@@ -104,14 +105,19 @@ export function createLife({ scene, camera, heroHeight = 3.6, seed = 1, wind = [
     const spawn = (r, i, top) => { const o = i * 9; S[o] = centre.x + (r() - 0.5) * BW; S[o + 2] = centre.z + (r() - 0.5) * BD; S[o + 1] = top ? BH * lerp(0.75, 1, r()) : BH * r(); S[o + 3] = pick(r, fall) * H; S[o + 4] = r() * 6.28; S[o + 5] = pick(r, size) * H; S[o + 6] = r() * 6.28; S[o + 7] = -1; S[o + 8] = r(); };
     return add({ day, night: nt, mesh, reset(r) { this.r = r; colourAll(mesh, count, colors, r); for (let i = 0; i < count; i++) { spawn(r, i, false); if (!streak && r() < 0.25) { S[i * 9 + 1] = ground; S[i * 9 + 7] = r() * land; } } },
       update(dt) {
-        const n = (mesh.count = Math.round(count * factor(this))), r = this.r;
+        const n = Math.round(count * factor(this)), r = this.r;
+        mesh.count = n;
         for (let i = 0; i < n; i++) {
           const o = i * 9;
           if (S[o + 7] < 0) {
             S[o + 1] -= S[o + 3] * dt; S[o + 4] += dt * (1.1 + (i % 5) * 0.12); S[o + 6] += tumble * dt * (S[o + 8] < 0.5 ? 1 : -1);
             S[o] += WX * ws * H * dt; S[o + 2] += WZ * ws * H * dt;
             if (S[o + 1] <= ground + 0.004 * H) { S[o + 1] = ground + 0.004 * H; S[o + 7] = 0; if (streak) S[o + 7] = land; }
-          } else if ((S[o + 7] += dt) >= land) spawn(r, i, true);
+          } else {
+            const landedFor = S[o + 7] + dt;
+            S[o + 7] = landedFor;
+            if (landedFor >= land) spawn(r, i, true);
+          }
           S[o] = wrap(S[o], centre.x, BW); S[o + 2] = wrap(S[o + 2], centre.z, BD);
           const landed = S[o + 7] >= 0, k = landed ? Math.max(0, 1 - S[o + 7] / land) : 1;
           const x = S[o] + (landed ? 0 : sway * H * Math.sin(S[o + 4])), z = S[o + 2] + (landed ? 0 : sway * 0.6 * H * Math.cos(S[o + 4] * 0.7));
@@ -130,7 +136,8 @@ export function createLife({ scene, camera, heroHeight = 3.6, seed = 1, wind = [
     const mesh = pool(shapeGeo(cut), count, { glow }), S = new Float32Array(count * 7); // x, yRel, z, heading, speed, size, phase
     return add({ day, night: nt, mesh, reset(r) { colourAll(mesh, count, colors, r, glow || 1); for (let i = 0; i < count; i++) { const o = i * 7; S[o] = centre.x + (r() - 0.5) * BW; S[o + 1] = pick(r, height) * H; S[o + 2] = centre.z + (r() - 0.5) * BD; S[o + 3] = r() * 6.28; S[o + 4] = pick(r, speed) * H; S[o + 5] = pick(r, size) * H; S[o + 6] = r() * 6.28; } },
       update(dt) {
-        const n = (mesh.count = Math.round(count * factor(this))), lo = height[0] * H, hi = height[1] * H;
+        const n = Math.round(count * factor(this)), lo = height[0] * H, hi = height[1] * H;
+        mesh.count = n;
         for (let i = 0; i < n; i++) {
           const o = i * 7; S[o + 3] += Math.sin(time * 0.7 + i) * 0.6 * dt; S[o + 6] += dt;
           S[o] = wrap(S[o] + (Math.cos(S[o + 3]) * S[o + 4] + WX * 0.15 * H) * dt, centre.x, BW);
@@ -151,12 +158,12 @@ export function createLife({ scene, camera, heroHeight = 3.6, seed = 1, wind = [
     let cols = [];
     return add({ day, night: nt, reset(r) {
       cols = []; for (let i = 0; i < count; i++) {
-        const o = i * 8, a = anchors && anchors.length ? anchors[i % anchors.length] : [centre.x + (r() - 0.5) * BW * 0.6, centre.z + (r() - 0.5) * BD * 0.6];
+        const o = i * 8, a = anchors?.length ? anchors[i % anchors.length] : [centre.x + (r() - 0.5) * BW * 0.6, centre.z + (r() - 0.5) * BD * 0.6];
         S[o] = a[0]; S[o + 1] = a[1]; S[o + 2] = r() * 6.28; S[o + 3] = r() * 6.28; S[o + 4] = r() * 6.28; S[o + 5] = pick(r, height) * H; S[o + 6] = size * H * lerp(0.85, 1.15, r());
         cols.push(colors[Math.floor(r() * colors.length) % colors.length]);
         _c.set(cols[i]).multiplyScalar(glow || 1); A.setColorAt(i, _c); if (B) B.setColorAt(i, _c);
       }
-      if (A.instanceColor) A.instanceColor.needsUpdate = true; if (B && B.instanceColor) B.instanceColor.needsUpdate = true;
+      if (A.instanceColor) A.instanceColor.needsUpdate = true; if (B?.instanceColor) B.instanceColor.needsUpdate = true;
     },
       update() {
         const n = Math.round(count * factor(this)); A.count = n; if (B) B.count = n;

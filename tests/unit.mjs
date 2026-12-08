@@ -109,6 +109,19 @@ test('FlapSpring meets rise overshoot & settle acceptance bands', () => {
   assert.ok(Math.abs(f.p - 1) < 0.005, `settled p=${f.p}`);
 });
 
+test('WalkField.route stops when sliding along a block no longer improves progress', () => {
+  const walk = new PM.WalkField();
+  walk.block((x) => x >= 1);
+  const pos = { x: 0, y: 0, z: 0 };
+  const dt = 0.1, maxTime = 10;
+  const result = walk.route(pos, [[2, 0]], { speed: 4, dt, maxTime });
+  assert.equal(result.reached, 0);
+  assert.equal(result.waypoint, 0);
+  assert.match(result.blockedBy, /a block/);
+  assert.ok(result.trace.length < maxTime / dt, 'the route should stop before the overall timeout');
+  assert.ok(result.trace.every(([x]) => x < 1), 'the route should not cross the block');
+});
+
 test('smootherstep endpoints, midpoint, descending range, and monotonicity', () => {
   assert.equal(PM.smootherstep(0, 1, -0.5), 0);
   assert.equal(PM.smootherstep(0, 1, 0), 0);

@@ -146,7 +146,7 @@ export function makeCard(pts, { paint = null, paper, thickness = 0.08, edgeWidth
   // holes: outlines cut through the card, inside its outline (a door to walk through, windows, gaps between rungs or
   // spokes): cut in the geometry, their walls get the side colour, the print rims them like the outline
   const shapeTHREE = new THREE.Shape((geomPts || pts).map(([x, y]) => new THREE.Vector2(x, y)));
-  if (holes && holes.length) shapeTHREE.holes = holes.map((h) => new THREE.Path(h.map(([x, y]) => new THREE.Vector2(x, y))));
+  if (holes?.length) shapeTHREE.holes = holes.map((h) => new THREE.Path(h.map(([x, y]) => new THREE.Vector2(x, y))));
   const geo = new THREE.ExtrudeGeometry(shapeTHREE, { depth: thickness, bevelEnabled: false, curveSegments: 1 });
   geo.translate(0, 0, -thickness / 2);
   const splitLids = () => { // ExtrudeGeometry: back lid first, then front lid; sides last
@@ -162,7 +162,7 @@ export function makeCard(pts, { paint = null, paper, thickness = 0.08, edgeWidth
     m.userData.card = { thickness, outline: geomPts || pts };
     return m;
   }
-  if (!paper || !paper.sheet || !paper.map) {
+  if (!paper?.sheet || !paper.map) {
     throw new Error('papercraft makeCard: pass { paper } from paperTextures(renderer, ...) (or prebuilt { materials })');
   }
   const r = rng(seed * 7919 + 13);
@@ -208,7 +208,7 @@ export function makeCard(pts, { paint = null, paper, thickness = 0.08, edgeWidth
     const backPaint = typeof back === 'function' ? back
       : (P) => { P.fill(mix(avg, '#e8d3ac', 0.45)); P.innerShade('#5a3a20', { alpha: 0.25, blurPx: 10 }); finish(P); };
     // the back is seen only in passing (mid-fold, at a turn): print it at backRes of the front's resolution
-    const backPrint = printCard(pts.map(([x, y]) => [-x, y]), { pxPerUnit: pxPerUnit * backRes, scale: PRINT_SCALE, sheet: paper.sheet, seed: seed + 1, paint: backPaint, bleed, effects: 0, holes: holes && holes.map((h) => h.map(([x, y]) => [-x, y])) });
+    const backPrint = printCard(pts.map(([x, y]) => [-x, y]), { pxPerUnit: pxPerUnit * backRes, scale: PRINT_SCALE, sheet: paper.sheet, seed: seed + 1, paint: backPaint, bleed, effects: 0, holes: holes?.map((h) => h.map(([x, y]) => [-x, y])) });
     mats.push(faceMat(backPrint, true));
     splitLids();
   }
@@ -244,7 +244,7 @@ export function foldSkip(folds, box) {
 export function cardClips(root, { tol = 0.004, grid = 12 } = {}) {
   root.updateMatrixWorld(true);
   const cards = [];
-  root.traverse((o) => { if (o.isMesh && o.visible && o.userData.card && o.userData.card.outline) cards.push(o); });
+  root.traverse((o) => { if (o.isMesh && o.visible && o.userData.card?.outline) cards.push(o); });
   const inPoly = (poly, x, y) => {
     let c = false;
     for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
@@ -386,7 +386,7 @@ export function crossCard(pts, opts = {}) {
   const t = opts.thickness ?? 0.08;
   const sides = opts.halves === 'front' ? [1] : opts.halves === 'back' ? [-1] : [1, -1];
   let shared = own ? null : a.material.map((mat) => { const c = cloneMaterial(mat); c.color.multiplyScalar(0.92); return c; });
-  const setGlow = (v) => { if (shared && shared[0].emissiveMap) shared[0].emissiveIntensity = v; };
+  const setGlow = (v) => { if (shared?.[0].emissiveMap) shared[0].emissiveIntensity = v; };
   const halves = sides.map((side) => {
     let geom = clipHalf(bPts, side);
     if (bOpts.ymax != null) geom = clipBelow(geom, own ? bOpts.ymax : bOpts.ymax / bs);
@@ -641,7 +641,7 @@ export function clusterLayout(x, z, { n = 4, size = 1, seed = 1, spread = 0.5 } 
   const r = rng(seed), out = [];
   for (let i = 0; i < n; i++) {
     const side = i === 0 ? 0 : (i % 2 ? 1 : -1) * (0.14 + 0.05 * Math.ceil(i / 2)) * size * (1 + spread);
-    out.push({ x: x + side + (r() - 0.5) * 0.08 * size, z: z + i * 0.07 * size * (1 + spread * 2), scale: Math.pow(0.91, i), yaw: (r() - 0.5) * 0.5 });
+    out.push({ x: x + side + (r() - 0.5) * 0.08 * size, z: z + i * 0.07 * size * (1 + spread * 2), scale: 0.91 ** i, yaw: (r() - 0.5) * 0.5 });
   }
   return out;
 }
@@ -689,7 +689,7 @@ export function imageCard(img, { height = 3, paper = null, thickness = 0.08, bac
   const avg = sn ? toHex([Math.round(sr / sn), Math.round(sg / sn), Math.round(sb / sn)]) : '#d6c8b0';
   const ppu = ch / height;                                    // canvas px per world unit
   // the paper sheet at the size it has on printed cards (~64 px per unit), whatever this image's resolution
-  const fibre = (ctx) => { const pat = ctx.createPattern(paper.sheet, 'repeat'); if (pat && pat.setTransform) pat.setTransform(new DOMMatrix().scale(Math.min(8, Math.max(0.5, ppu / 64)))); return pat; };
+  const fibre = (ctx) => { const pat = ctx.createPattern(paper.sheet, 'repeat'); if (pat?.setTransform) pat.setTransform(new DOMMatrix().scale(Math.min(8, Math.max(0.5, ppu / 64)))); return pat; };
   const blank = () => { const c = document.createElement('canvas'); c.width = cw; c.height = ch; return c; };
 
   if (rim > 0) {
@@ -715,7 +715,7 @@ export function imageCard(img, { height = 3, paper = null, thickness = 0.08, bac
     fg.restore();
   }
 
-  if (paper && paper.sheet && tooth > 0) {
+  if (paper?.sheet && tooth > 0) {
     // Multiply paper fibre grain into the art (never alpha-over, which washes out colours!) and preserve exact cutout alpha
     const alphaSnap = document.createElement('canvas'); alphaSnap.width = cw; alphaSnap.height = ch;
     alphaSnap.getContext('2d').drawImage(frontC, 0, 0);
@@ -749,7 +749,7 @@ export function imageCard(img, { height = 3, paper = null, thickness = 0.08, bac
     ctx.drawImage(frontC, 0, 0);
     ctx.globalCompositeOperation = 'source-in';
     ctx.fillStyle = hex; ctx.fillRect(0, 0, cw, ch);
-    if (paper && paper.sheet) {
+    if (paper?.sheet) {
       ctx.globalCompositeOperation = 'multiply';
       ctx.globalAlpha = 0.45;
       const pat = fibre(ctx);
@@ -773,7 +773,7 @@ export function imageCard(img, { height = 3, paper = null, thickness = 0.08, bac
     if (!flipX) { ctx.translate(cw, 0); ctx.scale(-1, 1); }
     ctx.drawImage(art, 0, 0, cw, ch);
     ctx.restore();
-    if (paper && paper.sheet && tooth > 0) {
+    if (paper?.sheet && tooth > 0) {
       ctx.globalCompositeOperation = 'multiply'; ctx.globalAlpha = tooth;
       const pat = fibre(ctx);
       if (pat) { ctx.fillStyle = pat; ctx.fillRect(0, 0, cw, ch); }
@@ -874,7 +874,7 @@ export function extrudedLayerStack(shape2d, { scale = 1, layers = [{ depth: 0.12
     if (!v.ok) console.warn(`papercraft extrudedLayerStack: outline issues: ${v.issues.join('; ')}`);
     shape = new THREE.Shape(shape2d.map(([x, y]) => new THREE.Vector2(x, y)));
   }
-  if (holes && holes.length) {
+  if (holes?.length) {
     for (const h of holes) {
       if (h instanceof THREE.Path) shape.holes.push(h);
       else {
@@ -898,11 +898,11 @@ export function extrudedLayerStack(shape2d, { scale = 1, layers = [{ depth: 0.12
     const gr = ctx.createLinearGradient(0, 0, 0, th);
     gr.addColorStop(0, shade(hex, 0.06)); gr.addColorStop(1, shade(hex, -0.06));
     ctx.fillStyle = gr; ctx.fillRect(0, 0, tw, th);
-    if (paper && paper.sheet) {
+    if (paper?.sheet) {
       ctx.globalCompositeOperation = 'multiply';
       ctx.globalAlpha = 0.55;
       const pat = ctx.createPattern(paper.sheet, 'repeat');
-      if (pat && pat.setTransform) pat.setTransform(new DOMMatrix().scale(tw / (bw * scale * 64)));
+      if (pat?.setTransform) pat.setTransform(new DOMMatrix().scale(tw / (bw * scale * 64)));
       if (pat) { ctx.fillStyle = pat; ctx.fillRect(0, 0, tw, th); }
       ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
     }

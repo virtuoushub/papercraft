@@ -25,7 +25,7 @@ const { g, proj, L } = H, D = P2.draw2;
 const riverX = (z) => 9 - z * 0.5 + Math.sin(z * 0.15) * 4;
 const BZ = 0.4;                                          // where the footbridge crosses the river (inside the sharp band)
 const pathX = (z) => -7 + z * 0.3 + Math.sin(z * 0.2 + 1) * 3;
-H.printGround(({ x, W, GQ, X, Z, GX1, GZ0, GZ1, rnd, washes, ribbon, drifts }) => {
+H.printGround(({ x, GQ, X, Z, GX1, GZ0, GZ1, rnd, washes, ribbon, drifts }) => {
   washes([C.wash, C.wash, C.wash, C.washWarm, C.washWarm]);
   ribbon(riverX, 6.2, P2.rgba('#f2e6c6', 0.95), 0.3); ribbon(riverX, 5.2, C.river, 0.25); ribbon(riverX, 2.4, P2.rgba(C.riverDeep, 0.65), 0.4);
   for (let k = 0; k < 700; k++) { const z = GZ0 + rnd() * (GZ1 - GZ0), wx = riverX(z) + (rnd() - 0.5) * 4.2, l = (0.35 + rnd() * 0.6) * GQ; x.strokeStyle = k % 4 ? P2.rgba(C.foam, 0.85) : P2.rgba(C.riverDeep, 0.7); x.lineWidth = 0.12 * GQ; x.beginPath(); x.moveTo(X(wx) - l / 2, Z(z)); x.quadraticCurveTo(X(wx), Z(z) - 0.12 * GQ, X(wx) + l / 2, Z(z)); x.stroke(); }

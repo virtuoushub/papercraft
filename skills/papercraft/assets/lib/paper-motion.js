@@ -346,7 +346,8 @@ export class WalkField {
       while (t < maxTime) {
         const dx = tx - pos.x, dz = tz - pos.z, d = Math.hypot(dx, dz);
         if (d < near) { reached++; break; }
-        if (d < bestD - 0.02) { bestD = d; since = 0; } else if ((since += dt) > 1) return stop(tx, tz);
+        if (d < bestD - 0.02) { bestD = d; since = 0; }
+        else { since += dt; if (since > 1) return stop(tx, tz); }
         const k = Math.min(d, speed * dt) / d; t += dt;
         if (!this.move(pos, dx * k, dz * k)) return stop(tx, tz);
         if (trace.length < 4000) trace.push([pos.x, pos.y, pos.z]);
