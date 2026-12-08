@@ -653,7 +653,7 @@ def lit(alb_srgb, nrm, wrap=0.3, light=(-0.5, 0.55, 0.67)):
 def font(size):
     try:
         return ImageFont.load_default(size=size)
-    except Exception:  # older Pillow: bitmap font
+    except TypeError:  # older Pillow does not accept size
         return ImageFont.load_default()
 
 

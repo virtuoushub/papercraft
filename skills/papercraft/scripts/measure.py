@@ -196,7 +196,7 @@ def video_frame(path, at):
     if not exe:
         sys.exit(f'measure.py: {path} is a video; install ffmpeg (on PATH) or export a frame as PNG first')
     cmd = [exe, '-v', 'error', '-ss', str(at), '-i', path, '-frames:v', '1', '-f', 'image2pipe', '-vcodec', 'png', '-']
-    out = subprocess.run(cmd, capture_output=True)
+    out = subprocess.run(cmd, check=False, capture_output=True)
     if out.returncode or not out.stdout:
         sys.exit(f'measure.py: ffmpeg could not read a frame at {at}s from {path}: {out.stderr.decode()[:300]}')
     return Image.open(io.BytesIO(out.stdout))
@@ -422,7 +422,8 @@ def palette(a, k=8, step=6, seed=1):
 def palette_from_hexes(spec):
     """'#aabbcc,#ddeeff' or '#aabbcc:0.3 ...' or a .json/.txt file with such items; equal shares by default."""
     if os.path.isfile(spec):
-        txt = open(spec, encoding='utf-8').read()
+        with open(spec, encoding='utf-8') as f:
+            txt = f.read()
         try:
             items = json.loads(txt)
             if isinstance(items, dict):
@@ -641,7 +642,8 @@ def measure_array(a, bands=10, k=8):
 def load_ranges(profile, path):
     rng = {k: dict(v) for k, v in PROFILES[profile].items()}
     if path:
-        user = json.load(open(path, encoding='utf-8'))
+        with open(path, encoding='utf-8') as f:
+            user = json.load(f)
         user = user.get('ranges', user) if isinstance(user, dict) else user
         for k, v in user.items():
             if k.startswith('_'):

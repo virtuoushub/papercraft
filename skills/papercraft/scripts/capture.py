@@ -55,6 +55,7 @@ into its start (render the score without its own fades too: references/sound.md)
 """
 import argparse
 import base64
+import contextlib
 import functools
 import http.server
 import json
@@ -230,7 +231,7 @@ def plan(shot):
 def prep_wav(src, dst, start, sec):
     """Any audio ffmpeg reads -> the clip's window as 48 kHz stereo 16-bit WAV (what the level checks read)."""
     r = subprocess.run([shutil.which('ffmpeg'), '-y', '-v', 'error', '-ss', f'{max(0.0, start):.3f}', '-t', f'{sec:.3f}', '-i', src,
-                        '-ac', '2', '-ar', '48000', '-c:a', 'pcm_s16le', dst], capture_output=True, text=True)
+                        '-ac', '2', '-ar', '48000', '-c:a', 'pcm_s16le', dst], check=False, capture_output=True, text=True)
     if r.returncode or not os.path.exists(dst) or os.path.getsize(dst) < 64:
         raise SystemExit(f'capture.py: could not read audio from {src}: {r.stderr.strip()[-300:] or "no audio in the clip window"}')
     return dst
@@ -278,7 +279,7 @@ def loudness(inputs, graph):
     for i in inputs:
         cmd += ['-i', i]
     cmd += ['-filter_complex', graph + ';[mix]ebur128=peak=sample[o]', '-map', '[o]', '-f', 'null', '-']
-    r = subprocess.run(cmd, capture_output=True, text=True)
+    r = subprocess.run(cmd, check=False, capture_output=True, text=True)
     i_all = re.findall(r'\bI:\s+(-?[\d.]+) LUFS', r.stderr)
     p_all = re.findall(r'\bPeak:\s+(-?[\d.]+) dBFS', r.stderr)
     return (float(i_all[-1]) if i_all else None, float(p_all[-1]) if p_all else None)
@@ -293,7 +294,7 @@ def probe_mp4(mp4):
         '-show_entries', 'format=duration,size',
         '-show_entries', 'stream=codec_type,codec_name,profile,width,height,r_frame_rate,pix_fmt,sample_rate,channels,nb_frames',
         '-of', 'json', mp4
-    ], capture_output=True, text=True)
+    ], check=False, capture_output=True, text=True)
     if r.returncode:
         return None
     try:
@@ -302,7 +303,8 @@ def probe_mp4(mp4):
         au = next((s for s in info.get('streams', []) if s.get('codec_type') == 'audio'), None)
         fmt = info.get('format', {})
         return {'video': v, 'audio': au, 'duration': float(fmt.get('duration', 0)), 'size': int(fmt.get('size', 0))}
-    except Exception:
+    except (AttributeError, TypeError, ValueError, OverflowError):
+        # Invalid JSON, an unexpected JSON shape, or an invalid duration/size.
         return None
 
 
@@ -317,7 +319,8 @@ def extract_verify_frames(mp4, out_dir, count, dur):
     for i in range(count):
         t = dur * (0.08 + 0.84 * i / max(1, count - 1)) if count > 1 else dur * 0.5
         p = os.path.join(out_dir, f'v_{i + 1:02d}_{t:.2f}s.png')
-        r = subprocess.run([exe, '-y', '-loglevel', 'error', '-ss', f'{t:.3f}', '-i', mp4, '-frames:v', '1', p], capture_output=True, text=True)
+        r = subprocess.run([exe, '-y', '-loglevel', 'error', '-ss', f'{t:.3f}', '-i', mp4, '-frames:v', '1', p],
+                           check=False, capture_output=True, text=True)
         if r.returncode == 0 and os.path.exists(p):
             paths.append(p)
     return paths
@@ -456,7 +459,7 @@ def detect_colour(h264_path):
         for mat, tag in (('bt709', 'bt709'), ('bt601', 'smpte170m')):
             r = subprocess.run([exe, '-v', 'error', '-color_range', rng, '-colorspace', tag, '-f', 'h264', '-i', h264_path, '-vf',
                                 f'select=eq(n\\,0),scale=in_range={rng}:in_color_matrix={mat}:out_color_matrix=bt709:out_range=pc,format=rgb24,scale=32:16:flags=neighbor',
-                                '-frames:v', '1', '-f', 'rawvideo', '-'], capture_output=True)
+                                '-frames:v', '1', '-f', 'rawvideo', '-'], check=False, capture_output=True)
             px = r.stdout
             if r.returncode or len(px) < 32 * 16 * 3:
                 continue
@@ -541,7 +544,7 @@ def encode_mp4(source, colour, fps, n, mp4, paper_wav=None, music_wav=None, pape
             '-g', str(max(1, round(fps / 2))), '-bf', '2',
             '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv',
             *(audio or ['-an']), '-movflags', '+faststart', tmp_mp4]
-    r = subprocess.run(cmd, capture_output=True, text=True)
+    r = subprocess.run(cmd, check=False, capture_output=True, text=True)
     if r.returncode:
         print('  ffmpeg failed:', r.stderr[-800:])
         if os.path.exists(tmp_mp4):
@@ -551,10 +554,9 @@ def encode_mp4(source, colour, fps, n, mp4, paper_wav=None, music_wav=None, pape
 
 
 def main():
-    try:
+    # Redirected streams may not support reconfiguration.
+    with contextlib.suppress(AttributeError, OSError, ValueError):
         sys.stdout.reconfigure(line_buffering=True)
-    except Exception:
-        pass
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('project'); ap.add_argument('shots', nargs='*')
     ap.add_argument('--page', default='index.html'); ap.add_argument('--out', default='frames')
@@ -572,6 +574,8 @@ def main():
     ap.add_argument('--verify-frames', type=int, default=0, help='extract N PNG frames from each final MP4 to look at')
     a = ap.parse_args()
     try:
+        from playwright.sync_api import Error as PlaywrightError
+        from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
         from playwright.sync_api import sync_playwright
     except ImportError:
         raise SystemExit('capture.py needs Playwright: pip install playwright (and `playwright install chromium` if Chrome is not installed)')
@@ -591,8 +595,10 @@ def main():
     failed = False
     with sync_playwright() as p:
         args = ['--enable-gpu', '--ignore-gpu-blocklist'] + (['--use-angle=d3d11'] if os.name == 'nt' else [])
-        try: b = p.chromium.launch(channel='chrome', headless=True, args=args)
-        except Exception: b = p.chromium.launch(headless=True, args=args)
+        try:
+            b = p.chromium.launch(channel='chrome', headless=True, args=args)
+        except PlaywrightError:
+            b = p.chromium.launch(headless=True, args=args)
         logs, errors = [], []
         pg, cur = None, None
         for shot in (a.shots or ['overview']):
@@ -613,10 +619,13 @@ def main():
                 while time.monotonic() < deadline and len(errors) == e0:
                     try:
                         pg.wait_for_function(f'{hk} && {hk}.ready', timeout=300)
-                        ready = True
+                    except PlaywrightTimeoutError:
+                        continue
+                    except PlaywrightError as e:
+                        errors.append(str(e))
                         break
-                    except Exception:
-                        pass
+                    ready = True
+                    break
                 if len(errors) > e0 or not ready:
                     print('the page failed while loading:' if len(errors) > e0 else f'the page never became ready (no window.{hook}.ready after 300 s):')
                     for e in errors: print('  PAGE ERROR', e)
@@ -660,10 +669,9 @@ def main():
                                     why, colour = 'the encoder\'s colours could not be verified' + (f' (patches off by {colour[2]:.0f} levels)' if colour else ''), None
                             else:
                                 why = wc.get('reason', 'the encoder wrote nothing')
-                        except SystemExit:
-                            raise
-                        except Exception as e:
-                            why = 'the WebCodecs capture failed: ' + str(e).strip().splitlines()[0][:140]
+                        except (PlaywrightError, OSError) as e:
+                            detail = (str(e).strip().splitlines() or [type(e).__name__])[0]
+                            why = 'the WebCodecs capture failed: ' + detail[:140]
                     if why is not None and not a.png_frames:
                         print(f'{name}: PNG frames instead of the WebCodecs stream ({why})')
 

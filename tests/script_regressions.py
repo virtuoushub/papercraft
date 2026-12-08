@@ -10,6 +10,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from PIL import Image
 
@@ -17,6 +18,7 @@ SCRIPTS = Path(__file__).resolve().parents[1] / 'skills' / 'papercraft' / 'scrip
 sys.path.insert(0, str(SCRIPTS))
 
 import capture
+import paper_textures
 
 
 class ScriptRegressions(unittest.TestCase):
@@ -88,6 +90,38 @@ class ScriptRegressions(unittest.TestCase):
         compact = self.run_script('measure.py', *args, '--compact').stdout.splitlines()
         self.assertEqual(compact[1].split()[-1], 'target')
         self.assertEqual(compact[2].split()[-1], str(sum(row['status'] == 'WARN' for row in frame['checks'])))
+
+    def test_measure_reads_palette_and_ranges_files(self):
+        self.make_image('frame.png', '#FFFFFF')
+        (self.folder / 'palette.json').write_text('["#FFFFFF"]', encoding='utf-8')
+        (self.folder / 'ranges.json').write_text('{"ranges": {"lumaP50": {"min": 0.5}}}', encoding='utf-8')
+        result = self.run_script('measure.py', 'frame.png', '--width', '96', '--k', '1', '--palette', 'palette.json',
+                                 '--ranges', 'ranges.json', '--json', '-')
+        report = json.loads(result.stdout)
+        self.assertEqual(report['ranges']['lumaP50']['min'], 0.5)
+        self.assertEqual(report['targetPalette'][0]['hex'], '#FFFFFF')
+        self.assertEqual(report['results'][0]['paletteMatch']['paletteDE'], 0)
+
+    def test_capture_probe_handles_failed_commands_and_invalid_metadata(self):
+        mp4 = self.folder / 'clip.mp4'
+        mp4.touch()
+        with patch.object(capture.shutil, 'which', return_value='ffprobe'), patch.object(capture.subprocess, 'run') as run:
+            for code, output in [(1, '{}'), (0, 'bad JSON'), (0, '[]'), (0, '{"format": {"size": null}}')]:
+                with self.subTest(code=code, output=output):
+                    run.return_value = subprocess.CompletedProcess([], code, stdout=output)
+                    self.assertIsNone(capture.probe_mp4(mp4))
+            run.return_value = subprocess.CompletedProcess([], 0, stdout='{"format": {"duration": "1.5", "size": "42"}}')
+            self.assertEqual(capture.probe_mp4(mp4), {'video': None, 'audio': None, 'duration': 1.5, 'size': 42})
+            with (
+                patch.object(capture.json, 'loads', side_effect=RuntimeError('unexpected parser error')),
+                self.assertRaisesRegex(RuntimeError, 'unexpected parser error'),
+            ):
+                capture.probe_mp4(mp4)
+
+    def test_texture_font_falls_back_for_older_pillow(self):
+        with patch.object(paper_textures.ImageFont, 'load_default', side_effect=[TypeError, 'bitmap font']) as load:
+            self.assertEqual(paper_textures.font(15), 'bitmap font')
+            load.assert_called_with()
 
     def test_texture_maps_and_metadata_in_both_sampling_branches(self):
         for stock, colour, texel_px in [('watercolour', '#F5F1E7', '0.2'), ('corrugated', '#BE966A', '1.3')]:
