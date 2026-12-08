@@ -120,7 +120,8 @@ On Windows PowerShell, activate with `.\.venv\Scripts\Activate.ps1`. If you only
 ## Original local skill exercise
 
 [Saltpan Listening Post](examples/saltpan-listening-post/) is an original papercraft scene built from a written
-brief, not the stock template scene. Run `python scripts/replay_saltpan.py` after bootstrapping dev dependencies
+brief, not the stock template scene. Run `mise run serve:saltpan` and open <http://127.0.0.1:8000/> to preview it.
+Run `python scripts/replay_saltpan.py` after bootstrapping dev dependencies
 to capture three fixed-clock phases twice and compare their decoded pixels. The example includes its paper spec
 and manual review commands.
 

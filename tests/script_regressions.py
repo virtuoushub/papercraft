@@ -10,7 +10,10 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from threading import Thread
 from unittest.mock import call, patch
+from urllib.error import HTTPError
+from urllib.request import urlopen
 
 from PIL import Image
 
@@ -84,6 +87,28 @@ class ScriptRegressions(unittest.TestCase):
                     browser.video_frames(str(self.folder / 'clip.mp4'))
                 self.assertEqual(error.exception.cmd, replies[-1].args)
                 self.assertEqual(error.exception.stderr, replies[-1].stderr)
+
+    def test_saltpan_preview_serves_example_but_not_other_repository_files(self):
+        from scripts import serve_saltpan
+
+        with serve_saltpan.create_server(0) as server:
+            worker = Thread(target=server.serve_forever, daemon=True)
+            worker.start()
+            url = f'http://127.0.0.1:{server.server_port}'
+            try:
+                with urlopen(f'{url}/?size=960x540', timeout=5) as response:
+                    self.assertTrue(response.url.endswith('/examples/saltpan-listening-post/?size=960x540'))
+                    self.assertIn(b'<title>Saltpan Listening Post</title>', response.read())
+                with urlopen(f'{url}/examples/saltpan-listening-post/scene.js?test', timeout=5) as response:
+                    self.assertIn(b'createHarness', response.read())
+                for path in ('/.git/config', '/README.md', '/node_modules/', '/examples/saltpan-listening-post/%2e%2e/%2e%2e/README.md'):
+                    with self.subTest(path=path), self.assertRaises(HTTPError) as error:
+                        urlopen(url + path, timeout=5)
+                    with error.exception as response:
+                        self.assertEqual(response.code, 404)
+            finally:
+                server.shutdown()
+                worker.join(timeout=5)
 
     def test_ab_sheet_revealed_key_and_detail_row(self):
         self.make_image('ref.png', '#FFFFFF')

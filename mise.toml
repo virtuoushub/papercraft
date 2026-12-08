@@ -1,3 +1,10 @@
 [tools]
 node = "26.14.0"
 pnpm = "12.26.0"
+
+[tasks."serve:saltpan"]
+description = "Install locked JavaScript dependencies and serve Saltpan on loopback"
+run = [
+  "mise exec --locked -- pnpm install --frozen-lockfile --ignore-scripts",
+  "python3 scripts/serve_saltpan.py",
+]

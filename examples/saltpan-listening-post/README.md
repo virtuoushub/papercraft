@@ -28,7 +28,8 @@ mise exec -- pnpm install --frozen-lockfile --ignore-scripts
 
 The replay runs the skill's `capture.py` twice in separate browser processes. Each run resets the harness and captures flat (0 s), rising (0.8 s), and settled (3 s) at 60 ticks/s and 960×540. Each phase must differ from the other phases, and each corresponding decoded RGB frame must match exactly. The script prints its output directory and writes captures, browser logs and a `replay.json` report. Use `--out /path/to/new-directory` to keep them at a known location. Exact agreement is checked within one browser/renderer environment, not promised across machines, browser releases, or GPU drivers.
 
-To view the live fold-up, serve the repository on loopback with `python -m http.server --bind 127.0.0.1 8000` and open `http://127.0.0.1:8000/examples/saltpan-listening-post/?size=960x540`.
+To view the live fold-up, run `mise run serve:saltpan` and open <http://127.0.0.1:8000/>.
+The task needs Mise and Python 3, installs the frozen pnpm dependencies, and serves only the scene and the JavaScript it imports. It does not need the Python dev packages. If the packages are already installed, run `python3 scripts/serve_saltpan.py --port 8001` directly to use a different port. In Codespaces, open the forwarded port and keep it private.
 
 For the print and shadow review, use the same capture tool with the one-dish proof and the key-only view:
 
