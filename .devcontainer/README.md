@@ -83,3 +83,15 @@ visible to the container user, and Docker storage if accessible. If `df`
 reports much more usage than `du` can see, some usage may be outside the
 container's view (for example, host-managed image layers). The report does
 not identify those files or delete anything.
+
+For an optional privileged snapshot, review the script and run it from the
+repository root:
+
+```sh
+sudo bash .devcontainer/disk-diagnostics-root.sh
+```
+
+This includes root-only directories and checks for deleted files that are
+still held open, if `lsof` is installed. It runs only on demand, not during
+container creation. Container root still cannot inspect host-only storage.
+Review the output for sensitive paths before sharing it.
