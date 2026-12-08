@@ -2,8 +2,8 @@
 // The FIXED harness of a pop-up world seen from inside: renderer, camera, paper, the printed-ground sheet, placement of
 // pieces on hinges (popup), light and moods, the macro lens, the flat-stack choreography, input, walking over the walk
 // field, and the capture hook. Keep it as it is; write your world in your own scene.js against the API below (the
-// bundled scene.js is the countryside worked example). URL switches: ?capture (no hint), ?test (your scene's test
-// cards), ?mood=golden|dusk|night, ?walk (WASD / arrows; createHarness({ play: true }) makes it the default), ?still
+// bundled scene.js is the countryside worked example). URL switches: ?capture (no hint; render on demand),
+// ?test (your scene's test cards), ?mood=golden|dusk|night, ?walk (WASD / arrows; createHarness({ play: true }) makes it the default), ?still
 // (no walking: the fixed overview), ?roam (full prints everywhere), ?diag=key (the key alone), ?ss=2 (2x supersampled
 // review captures), ?size=1080x1920 (render exactly that many pixels, scaled to fit the window: a video or still
 // format), ?aspect=9:16 (the largest frame of that shape in the window), ?res=1.5 (print resolution, default from the
@@ -884,7 +884,7 @@ export function createHarness({ bounds = { x0: -64, x1: 64, z0: -62, z1: 38 }, g
       H.cameraController(0, 0, camCtx);
       camera.updateMatrixWorld();
     }
-    let last = performance.now(), auto = true;
+    let last = performance.now(), auto = !Q.has('capture'); // capture clients render on demand with step()
     renderer.setAnimationLoop((now) => { if (!auto) return; step(Math.min(0.05, Math.max(0, (now - last) / 1000))); last = now; render(); }); // dt clamped to [0, 50 ms]
     function restart() { // a full reset: hinges flat, the hero back at his start, the camera on its first view
       time = 0; flapEvents.length = 0; for (const h of hinges) h.reset(0);

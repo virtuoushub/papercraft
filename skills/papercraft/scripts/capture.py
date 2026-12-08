@@ -613,12 +613,13 @@ def main():
                 pg.on('crash', lambda *_: errors.append('the page crashed'))
                 pg.on('response', lambda r: errors.append(f'HTTP {r.status} loading {r.url}') if r.status >= 400 and r.request.resource_type in ('script', 'document') else None)
                 pg.on('requestfailed', lambda req: errors.append(f'request failed ({req.failure}) loading {req.url}') if req.resource_type in ('script', 'document') else None)
-                pg.goto(f'http://127.0.0.1:{port}/{page}?{q}')
                 ready, e0 = False, len(errors)   # an error on an earlier page is reported at the end, not here
+                pg.goto(f'http://127.0.0.1:{port}/{page}?{q}')
                 deadline = time.monotonic() + 300.0
                 while time.monotonic() < deadline and len(errors) == e0:
                     try:
-                        pg.wait_for_function(f'{hk} && {hk}.ready', timeout=300)
+                        # Poll independently of animation frames: software WebGL can render them slowly.
+                        pg.wait_for_function(f'{hk} && {hk}.ready', polling=100, timeout=1000)
                     except PlaywrightTimeoutError:
                         continue
                     except PlaywrightError as e:

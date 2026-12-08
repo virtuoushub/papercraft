@@ -146,7 +146,8 @@ const post = new PaperPost(renderer, scene, camera, { /* the template's override
 URL switches of the template (the one list): `?test` (above); `?mood=golden|dusk|night` (section 5); `?walk` (WASD /
 arrows; the camera follows and refits the shadow map); `?still` (the fixed overview, no walking); `?roam`
 (full-quality prints everywhere, for a moving camera; the `roam` option does the same); `?diag=key` (the key light
-alone: the cast-shadow check, `look.md` section 8b); `?capture` hides the hint; `?ss=2` supersamples (pixel ratio x2,
+alone: the cast-shadow check, `look.md` section 8b); `?capture` hides the hint and renders on demand via `step()`;
+`?ss=2` supersamples (pixel ratio x2,
 up to 3: review captures, as a DPR-2 screen shows the cut edges); `?size=1080x1920` renders exactly that frame (scaled
 to fit the window), `?aspect=9:16` the largest frame of that shape in the window, `?closer=` brings a tall frame
 closer, `?res=` sets the print resolution and `?safe=all|meta|tiktok|shorts` outlines a vertical platform's safe area
