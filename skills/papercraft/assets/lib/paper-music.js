@@ -6,7 +6,17 @@
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 // one set of defaults for the offline render and the live player, so a score sounds the same in the page and the video
-const DEFAULTS = { bpm: 76, gain: 0.58, dry: 0.85, wet: 0.32, reverbDuration: 2.1, seed: 17, chordVel: 0.16, bassVel: 0.22, melodyVel: 0.26 };
+const DEFAULTS = {
+  bpm: 76,
+  gain: 0.58,
+  dry: 0.85,
+  wet: 0.32,
+  reverbDuration: 2.1,
+  seed: 17,
+  chordVel: 0.16,
+  bassVel: 0.22,
+  melodyVel: 0.26
+};
 
 function mulberry32(seed) {
   let a = seed >>> 0;
@@ -65,7 +75,7 @@ export function synthFeltPiano(midi, seed = 1, sr = 48000, { duration = null, wa
         w: (2 * Math.PI * fh) / sr,
         ph: hPhases[k] + s * 1.17,
         env: hAmps[k] * sGain,
-        dec: hDecay[k],
+        dec: hDecay[k]
       });
     }
   }
@@ -74,14 +84,17 @@ export function synthFeltPiano(midi, seed = 1, sr = 48000, { duration = null, wa
   const thumpN = Math.min(n, Math.ceil(0.028 * sr));
   const thumpDec = Math.exp(-1 / (0.006 * sr));
   const aThump = 1 - Math.exp((-2 * Math.PI * clamp(f0 * 2.1, 220, 900)) / sr);
-  let thEnv = 0.085, thLp = 0;
+  let thEnv = 0.085,
+    thLp = 0;
 
   // Register-dependent warm tilt filter
   const lpHz = clamp(1250 + (midi - 48) * 18, 950, 2250) / Math.max(0.6, warmth);
   const aLp = 1 - Math.exp((-2 * Math.PI * lpHz) / sr);
   const attN = Math.max(1, Math.round(0.0075 * sr));
-  const tail0 = Math.floor(n * 0.86), tailN = Math.max(1, n - tail0);
-  let lp = 0, peak = 1e-6;
+  const tail0 = Math.floor(n * 0.86),
+    tailN = Math.max(1, n - tail0);
+  let lp = 0,
+    peak = 1e-6;
 
   for (let i = 0; i < n; i++) {
     let sum = 0;
@@ -92,14 +105,20 @@ export function synthFeltPiano(midi, seed = 1, sr = 48000, { duration = null, wa
       o.env *= o.dec;
     }
     if (i < thumpN) {
-      thLp += aThump * ((r() * 2 - 1) - thLp);
+      thLp += aThump * (r() * 2 - 1 - thLp);
       sum += thLp * thEnv;
       thEnv *= thumpDec;
     }
     lp += aLp * (sum - lp);
     let y = lp;
-    if (i < attN) { const u = i / attN; y *= u * u * (3 - 2 * u); }
-    if (i >= tail0) { const u = 1 - (i - tail0) / tailN; y *= u * u * (3 - 2 * u); }
+    if (i < attN) {
+      const u = i / attN;
+      y *= u * u * (3 - 2 * u);
+    }
+    if (i >= tail0) {
+      const u = 1 - (i - tail0) / tailN;
+      y *= u * u * (3 - 2 * u);
+    }
     out[i] = y;
     const a = Math.abs(y);
     if (a > peak) peak = a;
@@ -121,8 +140,12 @@ export function makeHallIR(ctx, { duration = 2.0, seed = 17, preDelay = 0.018, l
   const preN = Math.round(preDelay * sr);
   const aLp = 1 - Math.exp((-2 * Math.PI * lpHz) / sr);
   const taps = [
-    [0.014, 0.24, -0.45], [0.023, 0.20, 0.50], [0.037, 0.16, -0.65],
-    [0.053, 0.13, 0.60], [0.071, 0.10, -0.35], [0.094, 0.08, 0.40],
+    [0.014, 0.24, -0.45],
+    [0.023, 0.2, 0.5],
+    [0.037, 0.16, -0.65],
+    [0.053, 0.13, 0.6],
+    [0.071, 0.1, -0.35],
+    [0.094, 0.08, 0.4]
   ];
   for (let ch = 0; ch < 2; ch++) {
     const r = mulberry32((seed * 1013 + ch * 4999) >>> 0);
@@ -131,14 +154,16 @@ export function makeHallIR(ctx, { duration = 2.0, seed = 17, preDelay = 0.018, l
     for (let i = preN; i < n; i++) {
       const t = (i - preN) / sr;
       const env = Math.exp(-t / (duration * 0.28)) * Math.min(1, t / 0.04);
-      lp += aLp * ((r() * 2 - 1) - lp);
+      lp += aLp * (r() * 2 - 1 - lp);
       d[i] += lp * env * 0.24;
     }
     for (const [t, g, pan] of taps) {
       const idx = Math.round(t * sr);
       if (idx > 1 && idx + 1 < n) {
         const gg = g * Math.min(1, ch ? 1 + pan : 1 - pan);
-        d[idx - 1] += gg * 0.25; d[idx] += gg * 0.5; d[idx + 1] += gg * 0.25;
+        d[idx - 1] += gg * 0.25;
+        d[idx] += gg * 0.5;
+        d[idx + 1] += gg * 0.25;
       }
     }
     const fade = Math.round(0.08 * sr);
@@ -153,10 +178,14 @@ export function makeHallIR(ctx, { duration = 2.0, seed = 17, preDelay = 0.018, l
 
 // every voice goes through a panner (also at pan 0), so a centred note is as loud as a panned one
 function toDest(ctx, node, dest, pan) {
-  if (typeof ctx.createStereoPanner !== 'function') { node.connect(dest); return; }
+  if (typeof ctx.createStereoPanner !== 'function') {
+    node.connect(dest);
+    return;
+  }
   const p = ctx.createStereoPanner();
   p.pan.value = clamp(pan || 0, -1, 1);
-  node.connect(p); p.connect(dest);
+  node.connect(p);
+  p.connect(dest);
 }
 
 /** The felt-piano AudioBuffer of a pitch, synthesised once per (pitch, length, warmth, seed) and kept in `cache`. */
@@ -179,8 +208,17 @@ export function feltBuffer(ctx, cache, midi, { seed = 1, duration = null, warmth
  * natural decay releases it early; longer holds it. Keep one seed per score: each new (pitch, seed) costs a synthesis
  * (~50 ms). Returns the source node.
  */
-export function scheduleFeltNote(ctx, dest, cache, midi, vel = 0.28, when = 0, { seed = 1, pan = 0, duration = null, warmth = 1 } = {}) {
-  const t0 = Math.max(0, when), v0 = Math.max(0.0005, vel);
+export function scheduleFeltNote(
+  ctx,
+  dest,
+  cache,
+  midi,
+  vel = 0.28,
+  when = 0,
+  { seed = 1, pan = 0, duration = null, warmth = 1 } = {}
+) {
+  const t0 = Math.max(0, when),
+    v0 = Math.max(0.0005, vel);
   const ab = feltBuffer(ctx, cache, midi, { seed, duration, warmth });
   const src = ctx.createBufferSource();
   src.buffer = ab;
@@ -202,68 +240,114 @@ export function scheduleFeltNote(ctx, dest, cache, midi, vel = 0.28, when = 0, {
 /** Schedule a gentle storybook harp pluck (soft sine/triangle blend + lowpass envelope). */
 export function scheduleHarpPluck(ctx, dest, midi, when = 0, { vel = 0.14, pan = 0, dur = 1.6 } = {}) {
   const f0 = midiToHz(midi);
-  const t0 = Math.max(0, when), v0 = Math.max(0.0005, vel), d0 = Math.max(0.05, dur);
-  const o1 = ctx.createOscillator(), o2 = ctx.createOscillator();
-  o1.type = 'triangle'; o1.frequency.setValueAtTime(f0, t0);
-  o2.type = 'sine'; o2.frequency.setValueAtTime(f0 * 2, t0);
-  const g1 = ctx.createGain(), g2 = ctx.createGain(), lp = ctx.createBiquadFilter();
+  const t0 = Math.max(0, when),
+    v0 = Math.max(0.0005, vel),
+    d0 = Math.max(0.05, dur);
+  const o1 = ctx.createOscillator(),
+    o2 = ctx.createOscillator();
+  o1.type = 'triangle';
+  o1.frequency.setValueAtTime(f0, t0);
+  o2.type = 'sine';
+  o2.frequency.setValueAtTime(f0 * 2, t0);
+  const g1 = ctx.createGain(),
+    g2 = ctx.createGain(),
+    lp = ctx.createBiquadFilter();
   g1.gain.setValueAtTime(0.0001, t0);
   g1.gain.linearRampToValueAtTime(v0, t0 + 0.009);
   g1.gain.exponentialRampToValueAtTime(0.0004, t0 + d0);
   g2.gain.setValueAtTime(0.0001, t0);
   g2.gain.linearRampToValueAtTime(Math.max(0.0005, v0 * 0.28), t0 + 0.006);
   g2.gain.exponentialRampToValueAtTime(0.0004, t0 + d0 * 0.45);
-  lp.type = 'lowpass'; lp.frequency.setValueAtTime(clamp(f0 * 4.5, 900, 3200), t0);
+  lp.type = 'lowpass';
+  lp.frequency.setValueAtTime(clamp(f0 * 4.5, 900, 3200), t0);
   lp.frequency.exponentialRampToValueAtTime(clamp(f0 * 1.4, 420, 1200), t0 + d0 * 0.7);
-  o1.connect(g1); o2.connect(g2); g1.connect(lp); g2.connect(lp);
+  o1.connect(g1);
+  o2.connect(g2);
+  g1.connect(lp);
+  g2.connect(lp);
   toDest(ctx, lp, dest, pan);
-  o1.start(t0); o2.start(t0);
-  o1.stop(t0 + d0 + 0.05); o2.stop(t0 + d0 + 0.05);
+  o1.start(t0);
+  o2.start(t0);
+  o1.stop(t0 + d0 + 0.05);
+  o2.stop(t0 + d0 + 0.05);
 }
 
 /** Schedule a warm resonant bell / celesta chime for landmark reveals or hero moments. */
 export function scheduleWarmBell(ctx, dest, midi, when = 0, { vel = 0.11, pan = 0, dur = 2.4 } = {}) {
   const f0 = midiToHz(midi);
-  const t0 = Math.max(0, when), v0 = Math.max(0.0005, vel), d0 = Math.max(0.08, dur);
-  const partials = [[1, 1.0, 1.0], [2, 0.35, 0.55], [3, 0.12, 0.28]];
+  const t0 = Math.max(0, when),
+    v0 = Math.max(0.0005, vel),
+    d0 = Math.max(0.08, dur);
+  const partials = [
+    [1, 1.0, 1.0],
+    [2, 0.35, 0.55],
+    [3, 0.12, 0.28]
+  ];
   const out = ctx.createGain();
   out.gain.value = 1;
   toDest(ctx, out, dest, pan);
   for (const [mult, amp, dFrac] of partials) {
     const osc = ctx.createOscillator();
-    osc.type = 'sine'; osc.frequency.setValueAtTime(f0 * mult, t0);
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(f0 * mult, t0);
     const g = ctx.createGain();
     g.gain.setValueAtTime(0.0001, t0);
     g.gain.linearRampToValueAtTime(Math.max(0.0004, v0 * amp), t0 + 0.012);
     g.gain.exponentialRampToValueAtTime(0.0003, t0 + d0 * dFrac);
-    osc.connect(g); g.connect(out);
-    osc.start(t0); osc.stop(t0 + d0 * dFrac + 0.05);
+    osc.connect(g);
+    g.connect(out);
+    osc.start(t0);
+    osc.stop(t0 + d0 * dFrac + 0.05);
   }
 }
 
 // bus -> dry + hall -> soft knee -> master. The knee's curve spans +-2 behind a 0.5 pre-gain: unity gain up to 0.72,
 // then a soft shoulder with 6 dB of headroom before anything flattens (a full chord with its reverb peaks near 0.9).
-function buildMusicBus(ctx, dest, { gain = DEFAULTS.gain, dry = DEFAULTS.dry, wet = DEFAULTS.wet, reverbDuration = DEFAULTS.reverbDuration, seed = DEFAULTS.seed } = {}) {
+function buildMusicBus(
+  ctx,
+  dest,
+  {
+    gain = DEFAULTS.gain,
+    dry = DEFAULTS.dry,
+    wet = DEFAULTS.wet,
+    reverbDuration = DEFAULTS.reverbDuration,
+    seed = DEFAULTS.seed
+  } = {}
+) {
   const bus = ctx.createGain();
-  const dryG = ctx.createGain(); dryG.gain.value = dry;
-  const wetG = ctx.createGain(); wetG.gain.value = wet;
-  const conv = ctx.createConvolver(); conv.normalize = false; conv.buffer = makeHallIR(ctx, { duration: reverbDuration, seed });
-  const pre = ctx.createGain(); pre.gain.value = 0.5;
+  const dryG = ctx.createGain();
+  dryG.gain.value = dry;
+  const wetG = ctx.createGain();
+  wetG.gain.value = wet;
+  const conv = ctx.createConvolver();
+  conv.normalize = false;
+  conv.buffer = makeHallIR(ctx, { duration: reverbDuration, seed });
+  const pre = ctx.createGain();
+  pre.gain.value = 0.5;
   const shaper = ctx.createWaveShaper();
-  const curve = new Float32Array(4097), k = 0.72;
+  const curve = new Float32Array(4097),
+    k = 0.72;
   for (let i = 0; i < curve.length; i++) {
-    const x = (i / 2048 - 1) * 2, a = Math.abs(x);
+    const x = (i / 2048 - 1) * 2,
+      a = Math.abs(x);
     curve[i] = Math.sign(x) * (a <= k ? a : k + (1 - k) * Math.tanh((a - k) / (1 - k)));
   }
   shaper.curve = curve;
-  const master = ctx.createGain(); master.gain.value = gain;
-  bus.connect(dryG); bus.connect(conv); conv.connect(wetG);
-  dryG.connect(pre); wetG.connect(pre); pre.connect(shaper); shaper.connect(master); master.connect(dest);
+  const master = ctx.createGain();
+  master.gain.value = gain;
+  bus.connect(dryG);
+  bus.connect(conv);
+  conv.connect(wetG);
+  dryG.connect(pre);
+  wetG.connect(pre);
+  pre.connect(shaper);
+  shaper.connect(master);
+  master.connect(dest);
   return { bus, master };
 }
 
-const tempo = (score) => 60 / (score.bpm > 0 ? score.bpm : DEFAULTS.bpm);                 // seconds per beat
-const barBeats = (bar) => Math.max(0.25, Number(bar.beats) > 0 ? Number(bar.beats) : 4);   // a bar always advances
+const tempo = (score) => 60 / (score.bpm > 0 ? score.bpm : DEFAULTS.bpm); // seconds per beat
+const barBeats = (bar) => Math.max(0.25, Number(bar.beats) > 0 ? Number(bar.beats) : 4); // a bar always advances
 
 /**
  * Render a storybook felt-piano score offline to a stereo AudioBuffer (for capture.py --audio).
@@ -279,11 +363,13 @@ const barBeats = (bar) => Math.max(0.25, Number(bar.beats) > 0 ? Number(bar.beat
  * so notes still ringing at the cut are there.
  */
 export async function renderScoreOffline(score = {}, durationSec = 10, { sampleRate = 48000, from = 0 } = {}) {
-  const start = Math.max(0, Number(from) || 0), dur = start + Math.max(0.1, durationSec);
+  const start = Math.max(0, Number(from) || 0),
+    dur = start + Math.max(0.1, durationSec);
   const ctx = new OfflineAudioContext(2, Math.ceil(dur * sampleRate), sampleRate);
   const { bus, master } = buildMusicBus(ctx, ctx.destination, score);
   const cache = new Map();
-  const beatSec = tempo(score), seed = score.seed ?? DEFAULTS.seed;
+  const beatSec = tempo(score),
+    seed = score.seed ?? DEFAULTS.seed;
   const r = mulberry32(seed ^ 0x9e3779b9);
 
   // Fade-in at the score's start and fade-out at the end of the render, so tails never truncate abruptly
@@ -307,7 +393,11 @@ export async function renderScoreOffline(score = {}, durationSec = 10, { sampleR
       if (Array.isArray(bar.chord)) {
         bar.chord.forEach((m, idx) => {
           const wt = t + idx * 0.028 + (r() - 0.5) * 0.008;
-          if (wt < stopBefore) scheduleFeltNote(ctx, bus, cache, m, (bar.chordVel ?? DEFAULTS.chordVel) * (0.9 + r() * 0.18), wt, { seed, pan: -0.25 + idx * 0.14 });
+          if (wt < stopBefore)
+            scheduleFeltNote(ctx, bus, cache, m, (bar.chordVel ?? DEFAULTS.chordVel) * (0.9 + r() * 0.18), wt, {
+              seed,
+              pan: -0.25 + idx * 0.14
+            });
         });
       }
       if (Array.isArray(bar.bass)) {
@@ -331,19 +421,32 @@ export async function renderScoreOffline(score = {}, durationSec = 10, { sampleR
   if (Array.isArray(score.notes)) {
     for (const ev of score.notes) {
       if (!(ev.t >= 0) || ev.t >= dur - 0.05) continue;
-      if (ev.kind === 'harp') scheduleHarpPluck(ctx, bus, ev.midi, ev.t, { vel: ev.vel ?? 0.14, pan: ev.pan ?? 0, dur: ev.dur ?? 1.6 });
-      else if (ev.kind === 'bell') scheduleWarmBell(ctx, bus, ev.midi, ev.t, { vel: ev.vel ?? 0.11, pan: ev.pan ?? 0, dur: ev.dur ?? 2.4 });
-      else scheduleFeltNote(ctx, bus, cache, ev.midi, ev.vel ?? 0.25, ev.t, { seed, pan: ev.pan ?? 0, duration: ev.dur ?? null });
+      if (ev.kind === 'harp')
+        scheduleHarpPluck(ctx, bus, ev.midi, ev.t, { vel: ev.vel ?? 0.14, pan: ev.pan ?? 0, dur: ev.dur ?? 1.6 });
+      else if (ev.kind === 'bell')
+        scheduleWarmBell(ctx, bus, ev.midi, ev.t, { vel: ev.vel ?? 0.11, pan: ev.pan ?? 0, dur: ev.dur ?? 2.4 });
+      else
+        scheduleFeltNote(ctx, bus, cache, ev.midi, ev.vel ?? 0.25, ev.t, {
+          seed,
+          pan: ev.pan ?? 0,
+          duration: ev.dur ?? null
+        });
     }
   }
 
   // Harp flourishes (e.g. hero jump, banner unfurl, scene transition)
   if (Array.isArray(score.flourishes)) {
     for (const fl of score.flourishes) {
-      const step = fl.step ?? 0.075, vel = fl.vel ?? 0.14, pan = fl.pan ?? 0;
+      const step = fl.step ?? 0.075,
+        vel = fl.vel ?? 0.14,
+        pan = fl.pan ?? 0;
       (fl.notes || []).forEach((m, idx) => {
         const wt = fl.t + idx * step;
-        if (wt >= 0 && wt < dur - 0.05) scheduleHarpPluck(ctx, bus, m, wt, { vel: vel * (0.9 + idx * 0.04), pan: clamp(pan + (idx - 1.5) * 0.08, -0.8, 0.8) });
+        if (wt >= 0 && wt < dur - 0.05)
+          scheduleHarpPluck(ctx, bus, m, wt, {
+            vel: vel * (0.9 + idx * 0.04),
+            pan: clamp(pan + (idx - 1.5) * 0.08, -0.8, 0.8)
+          });
       });
     }
   }
@@ -351,14 +454,17 @@ export async function renderScoreOffline(score = {}, durationSec = 10, { sampleR
   // Arrival bells
   if (Array.isArray(score.bells)) {
     for (const bl of score.bells) {
-      if (bl.t >= 0 && bl.t < dur - 0.05) scheduleWarmBell(ctx, bus, bl.midi, bl.t, { vel: bl.vel ?? 0.11, pan: bl.pan ?? 0, dur: bl.dur ?? 2.4 });
+      if (bl.t >= 0 && bl.t < dur - 0.05)
+        scheduleWarmBell(ctx, bus, bl.midi, bl.t, { vel: bl.vel ?? 0.11, pan: bl.pan ?? 0, dur: bl.dur ?? 2.4 });
     }
   }
 
   const full = await ctx.startRendering();
   if (start <= 0) return full;
   // the window from `from`, with a short fade so the cut does not click
-  const n0 = Math.min(full.length - 1, Math.round(start * sampleRate)), n = full.length - n0, fadeN = Math.min(n, Math.round(0.02 * sampleRate));
+  const n0 = Math.min(full.length - 1, Math.round(start * sampleRate)),
+    n = full.length - n0,
+    fadeN = Math.min(n, Math.round(0.02 * sampleRate));
   const out = new AudioBuffer({ numberOfChannels: full.numberOfChannels, length: n, sampleRate });
   for (let ch = 0; ch < full.numberOfChannels; ch++) {
     const d = out.getChannelData(ch);
@@ -378,13 +484,28 @@ export async function renderScoreOffline(score = {}, durationSec = 10, { sampleR
 export class FeltPianoPlayer {
   constructor(score = {}) {
     this.score = { ...DEFAULTS, bars: [], ...score };
-    this.ctx = null; this.chain = null; this.cache = new Map();
-    this.running = false; this.muted = false; this.barIdx = 0; this.nextBarAt = 0; this._timer = null; this._live = new Set();
+    this.ctx = null;
+    this.chain = null;
+    this.cache = new Map();
+    this.running = false;
+    this.muted = false;
+    this.barIdx = 0;
+    this.nextBarAt = 0;
+    this._timer = null;
+    this._live = new Set();
   }
   unlock(sharedCtx = null) {
     if (!this.ctx) {
       const AC = window.AudioContext || window.webkitAudioContext;
-      this.ctx = sharedCtx || (() => { try { return new AC({ sampleRate: 48000 }); } catch { return new AC(); } })();
+      this.ctx =
+        sharedCtx ||
+        (() => {
+          try {
+            return new AC({ sampleRate: 48000 });
+          } catch {
+            return new AC();
+          }
+        })();
       this.chain = buildMusicBus(this.ctx, this.ctx.destination, this.score);
       if (this.muted) this.chain.master.gain.value = 0;
     }
@@ -395,7 +516,8 @@ export class FeltPianoPlayer {
     if (this.running || !this.score.bars?.length) return;
     this.unlock();
     this.running = true;
-    const { ctx, score, cache } = this, seed = score.seed;
+    const { ctx, score, cache } = this,
+      seed = score.seed;
     const pitches = new Set();
     for (const bar of score.bars) {
       for (const m of bar.chord || []) pitches.add(m);
@@ -420,11 +542,15 @@ export class FeltPianoPlayer {
     };
     const tick = () => {
       if (!this.running) return;
-      const beatSec = tempo(score), now = ctx.currentTime;
-      if (this.nextBarAt < now) this.nextBarAt = now + 0.05;     // a stalled tab: pick up now, never schedule in the past
+      const beatSec = tempo(score),
+        now = ctx.currentTime;
+      if (this.nextBarAt < now) this.nextBarAt = now + 0.05; // a stalled tab: pick up now, never schedule in the past
       while (this.nextBarAt < now + 1.5) {
-        const bar = score.bars[this.barIdx % score.bars.length], t = this.nextBarAt;
-        (bar.chord || []).forEach((m, i) => { note(m, bar.chordVel ?? score.chordVel, t + i * 0.028, -0.25 + i * 0.14); });
+        const bar = score.bars[this.barIdx % score.bars.length],
+          t = this.nextBarAt;
+        (bar.chord || []).forEach((m, i) => {
+          note(m, bar.chordVel ?? score.chordVel, t + i * 0.028, -0.25 + i * 0.14);
+        });
         for (const [b, m, v = score.bassVel] of bar.bass || []) note(m, v, t + b * beatSec, -0.2);
         for (const [b, m, v = score.melodyVel] of bar.melody || []) note(m, v, t + b * beatSec, 0.15);
         this.nextBarAt += barBeats(bar) * beatSec;
@@ -436,22 +562,35 @@ export class FeltPianoPlayer {
   }
   stop() {
     this.running = false;
-    if (this._timer) { clearTimeout(this._timer); this._timer = null; }
+    if (this._timer) {
+      clearTimeout(this._timer);
+      this._timer = null;
+    }
     if (!this.ctx || !this.chain) return;
-    const now = this.ctx.currentTime, g = this.chain.master.gain;
+    const now = this.ctx.currentTime,
+      g = this.chain.master.gain;
     g.cancelScheduledValues(now);
     g.setTargetAtTime(0, now, 0.04);
-    for (const src of this._live) { try { src.stop(now + 0.25); } catch { /* already stopped */ } }
+    for (const src of this._live) {
+      try {
+        src.stop(now + 0.25);
+      } catch {
+        /* already stopped */
+      }
+    }
     this._live.clear();
   }
   setMuted(m) {
     this.muted = m;
-    if (this.ctx && this.chain) this.chain.master.gain.setTargetAtTime(m ? 0 : this.score.gain, this.ctx.currentTime, 0.05);
+    if (this.ctx && this.chain)
+      this.chain.master.gain.setTargetAtTime(m ? 0 : this.score.gain, this.ctx.currentTime, 0.05);
   }
   /** Play a gentle chord-tone harp flourish for interactive discoveries or milestone arrivals. */
   chime(notes = [72, 76, 79, 84], { vel = 0.12, step = 0.07 } = {}) {
     if (!this.ctx || this.muted || this.ctx.state !== 'running') return;
     const t0 = this.ctx.currentTime + 0.02;
-    notes.forEach((m, i) => { scheduleHarpPluck(this.ctx, this.chain.bus, m, t0 + i * step, { vel, pan: clamp((i - 1.5) * 0.15, -0.6, 0.6) }); });
+    notes.forEach((m, i) => {
+      scheduleHarpPluck(this.ctx, this.chain.bus, m, t0 + i * step, { vel, pan: clamp((i - 1.5) * 0.15, -0.6, 0.6) });
+    });
   }
 }
