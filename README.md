@@ -134,6 +134,13 @@ With both sets of dev dependencies installed, `python scripts/validate.py` runs 
 [Agent Skills reference validator](https://agentskills.io/specification#validation), Ruff on the skill's Python scripts,
 and Biome on its JavaScript assets. It runs all three checks and exits nonzero if any fail.
 
+## Local setup doctor
+
+After activating the Python virtual environment, run `python scripts/doctor.py`. It checks the Python dev
+packages, Mise-managed Node.js and pnpm, Biome, headless Chromium with WebGL 2, and the FFmpeg tools. It
+reports free workspace space, suggests fixes, and exits nonzero if a check fails. It does not install anything
+or run the full test suite.
+
 ## Local browser smoke test
 
 With the virtual environment active, use an installed Chrome or download Playwright's headless Chromium:

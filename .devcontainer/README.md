@@ -39,6 +39,7 @@ If the image predates the Mise integration, [install Mise](https://mise.jdx.dev/
 
 ```sh
 bash .devcontainer/bootstrap-devdeps.sh
+.venv/bin/python scripts/doctor.py
 .venv/bin/python -I -B tests/browser.py --only stills,formats,pages
 ```
 
