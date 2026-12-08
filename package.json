@@ -7,7 +7,7 @@
     "lint:js": "biome lint --error-on-warnings skills/papercraft/assets",
     "format:js": "biome format skills/papercraft/assets",
     "check:js": "biome check --error-on-warnings skills/papercraft/assets",
-    "test:js": "node tests/unit.mjs"
+    "test:js": "node tests/unit.mjs && node --test tests/format-regressions.mjs"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.10"
