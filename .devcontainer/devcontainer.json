@@ -4,7 +4,8 @@
 	"name": "Python 3",
 	"build": {
 		"dockerfile": "Containerfile"
-	}
+	},
+	"postCreateCommand": "bash .devcontainer/bootstrap-devdeps.sh"
 
 	// Features to add to the dev container. More info: https://containers.dev/features.
 	// "features": {},

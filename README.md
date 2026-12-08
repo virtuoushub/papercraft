@@ -101,7 +101,7 @@ time, the slowest prints, whether the hero's cards cut into each other and any p
 
 ## Python scripts and tests
 
-From the repository root, use a virtual environment. The pinned dependencies below were tested with Python 3.15, which is also the dev container's Python version.
+From the repository root, use a virtual environment. The pinned dependencies below were tested with Python 3.15, which is also the dev container's Python version. The [dev container bootstrap](.devcontainer/README.md#workspace-dev-dependencies) sets up `.venv` and the browser and video tools automatically.
 
 ```bash
 python -m venv .venv

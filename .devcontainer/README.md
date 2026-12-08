@@ -24,6 +24,22 @@ The dependency lock is independent of `SOURCE_DATE_EPOCH`: changing the source
 commit does not select newer packages, and no live apt index is consulted.
 To initialize hooks in an existing checkout, run `git lfs install --local`.
 
+## Workspace dev dependencies
+
+Both dev container configurations run `bootstrap-devdeps.sh` after creation.
+It creates the workspace `.venv`, installs `requirements-dev.txt`, and sets up
+Playwright's headless Chromium, its Linux libraries, and FFmpeg (`ffmpeg` and
+`ffprobe`). This needs network access and sudo for system packages. It runs
+outside the image build, so the reproducibility check does not include these
+workspace dependencies.
+
+For an existing dev container, rerun the same setup from the repository root:
+
+```sh
+bash .devcontainer/bootstrap-devdeps.sh
+.venv/bin/python -I -B tests/browser.py --only stills,formats,pages
+```
+
 ## Container build clients
 
 The image copies only `docker`, the Docker Buildx plugin, and `buildctl` from
