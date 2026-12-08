@@ -2,12 +2,18 @@
 # Compare two uncached image builds for the same platform and source revision.
 set -euo pipefail
 
-context=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+repo=$(git -C "$(dirname -- "${BASH_SOURCE[0]}")" rev-parse --show-toplevel)
 platform=${1:-linux/amd64}
-SOURCE_DATE_EPOCH=$(git -C "$context" log -1 --format=%ct HEAD)
+revision=$(git -C "$repo" rev-parse HEAD)
+SOURCE_DATE_EPOCH=$(git -C "$repo" show -s --format=%ct "$revision")
 export SOURCE_DATE_EPOCH
 metadata=$(mktemp -d)
 trap 'rm -rf -- "$metadata"' EXIT
+
+# Build only committed inputs from the same revision that supplied the epoch.
+git -C "$repo" archive "$revision" .devcontainer | tar -xf - -C "$metadata"
+context="$metadata/.devcontainer"
+printf 'Building %s at SOURCE_DATE_EPOCH=%s (%s)\n' "$revision" "$SOURCE_DATE_EPOCH" "$platform"
 
 for run in 1 2; do
     docker buildx build --no-cache --platform "$platform" \

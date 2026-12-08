@@ -1,5 +1,6 @@
 # syntax=docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
 FROM node:22-trixie-slim@sha256:f0960f8dc047f358e3fb428f36ccba21732194fa5f0cac849f401e63e62fb9e6 AS pi-bootstrap
+ARG SOURCE_DATE_EPOCH
 WORKDIR /opt/pi
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev --ignore-scripts --no-audit --no-fund
@@ -8,16 +9,18 @@ FROM ghcr.io/astral-sh/ruff:0.17.6@sha256:2671e9bf3e50c24a88e731f209f9bf01c0360d
 
 FROM mcr.microsoft.com/devcontainers/python:3-3.15-trixie@sha256:6e261c4a01a94ab86485a6b9d08083c3e968ea51440c0c24b6efaa771c33312d
 ARG TARGETARCH
+ARG SOURCE_DATE_EPOCH
+# Snapshot file IDs select immutable Debian artifacts; SHA-256 verifies them.
 # Extract only the verified binary, avoiding mutable apt indexes and dpkg logs.
 RUN set -eu; \
     case "$TARGETARCH" in \
-      amd64) sha=fcb3e7a6c042e70fc541d05b163c88fffd3364d509c961e83dec881e7cda5bca ;; \
-      arm64) sha=22f42a579bb7f17354b8b7f0361953a2f9d742e50cb7c5b9e8badddbaaeaee2d ;; \
+      amd64) file=9336dcdeab14d160ff3579f18d52cebdda204c84; sha=fcb3e7a6c042e70fc541d05b163c88fffd3364d509c961e83dec881e7cda5bca ;; \
+      arm64) file=b6dd0410641e61b175f0bd0dedc0a228be38d688; sha=22f42a579bb7f17354b8b7f0361953a2f9d742e50cb7c5b9e8badddbaaeaee2d ;; \
       *) echo "Unsupported Git LFS architecture: $TARGETARCH" >&2; exit 1 ;; \
     esac; \
     tmp=$(mktemp -d); \
     trap 'rm -rf "$tmp"' EXIT; \
-    curl -fsSL "https://deb.debian.org/debian/pool/main/g/git-lfs/git-lfs_3.6.1-1+deb13u1_${TARGETARCH}.deb" -o "$tmp/git-lfs.deb"; \
+    curl -fsSL "https://snapshot.debian.org/file/$file" -o "$tmp/git-lfs.deb"; \
     printf '%s  %s\n' "$sha" "$tmp/git-lfs.deb" | sha256sum -c -; \
     dpkg-deb -x "$tmp/git-lfs.deb" "$tmp/package"; \
     install -m 0755 "$tmp/package/usr/bin/git-lfs" /usr/local/bin/git-lfs; \
